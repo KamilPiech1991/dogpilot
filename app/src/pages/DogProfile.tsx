@@ -177,7 +177,7 @@ export default function DogProfile() {
         {editCh && <Modal title="Championat" onClose={() => setEditCh(null)} actions={<><button className="btn secondary" onClick={() => setEditCh(null)}>Anuluj</button><button className="btn" disabled={!editCh.title.trim()} onClick={() => { upsert('championships', { ...editCh, title: editCh.title.trim() }); setEditCh(null); toast('Zapisano'); }}>Zapisz</button></>}>
           <Field label="Kraj"><select value={editCh.country} onChange={e => setEditCh({ ...editCh, country: e.target.value })}>{COUNTRIES.map(c => <option key={c}>{c}</option>)}</select></Field>
           <Field label="Tytuł"><select value={CHAMP_TITLES.includes(editCh.title) ? editCh.title : 'Inny'} onChange={e => setEditCh({ ...editCh, title: e.target.value === 'Inny' ? '' : e.target.value })}>{[...CHAMP_TITLES, 'Inny'].map(c => <option key={c}>{c}</option>)}</select></Field>
-          {!CHAMP_TITLES.includes(editCh.title) && <Field label="Nazwa tytułu"><input autoFocus value={editCh.title} placeholder="np. Champion Polski Młodzieży" onChange={e => setEditCh({ ...editCh, title: e.target.value })} /></Field>}
+          {!CHAMP_TITLES.includes(editCh.title) && <Field label="Nazwa tytułu"><input autoFocus value={editCh.title} placeholder="np. Champion Polski Weteranów" onChange={e => setEditCh({ ...editCh, title: e.target.value })} /></Field>}
         </Modal>}
       </div>
     );
@@ -353,7 +353,7 @@ function StudForm({ m, onClose, onSave }: { m: StudMating; onClose: () => void; 
   );
 }
 
-const CHAMP_TITLES = ['Champion', 'Junior Champion', 'Interchampion', 'Veteran Champion', 'Grand Champion', 'Multi Champion', 'Zwycięzca Klubu'];
+const CHAMP_TITLES = ['Champion', 'Champion Polski Szczeniąt', 'Champion Polski Młodzieży', 'Junior Champion', 'Interchampion', 'Veteran Champion', 'Grand Champion', 'Multi Champion', 'Zwycięzca Klubu'];
 
 function ShowForm({ s, onClose, onSave }: { s: Show; onClose: () => void; onSave: (s: Show) => void }) {
   const [x, setX] = useState(s);
