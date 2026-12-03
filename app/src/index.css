@@ -179,7 +179,7 @@ svg { flex-shrink: 0; }
 .empty .ico { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 22px; background: var(--soft); color: var(--primary-text); margin: 0 auto 10px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { padding: 8px 13px; border-radius: 999px; border: 2px solid var(--border); background: var(--surface); cursor: pointer; font-size: 13px; font-weight: 700; transition: all .15s var(--ease); }
-.chip:hover { border-color: var(--soft-strong); }
+@media (hover: hover) { .chip:hover { border-color: var(--soft-strong); } }
 .chip.on { background: var(--primary); color: #fff; border-color: var(--primary-text); transform: scale(1.04); }
 .check { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .2s; border-radius: 10px; }
 .check:hover { background: var(--surface-2); }
@@ -254,7 +254,13 @@ table.tbl th { background: var(--surface-2); font-weight: 800; }
 .chips-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; margin: -4px 0; }
 .chips-row::-webkit-scrollbar { display: none; }
 .chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 13px; font-weight: 800; color: var(--text); transition: transform .2s var(--ease), border-color .2s, background .2s; }
-.chip:hover { transform: translateY(-2px); border-color: var(--soft-strong); background: var(--soft); }
+@media (hover: hover) { .chip:hover { transform: translateY(-2px); border-color: var(--soft-strong); background: var(--soft); } }
+/* zaznaczony chip: zawsze czytelny (na telefonie :hover zostaje po dotknięciu i zasłaniał zaznaczenie) */
+.chip.on, .chip.on:hover { background: var(--primary); color: #fff; border-color: var(--primary-text); }
+.wizard .chip.on, .wizard .chip.on:hover { background: var(--wz); border-color: var(--wz2); }
+.chip-add { display: flex; gap: 8px; margin-top: 8px; } .chip-add input { flex: 1; min-width: 0; }
+.grid.stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 420px) { .grid.stats-3 .stat { padding: 12px 4px; } .grid.stats-3 .stat .value { font-size: 24px; } .grid.stats-3 .stat .label { font-size: 11px; } }
 .chip.warm { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
 .bubble-wrap { display: flex; gap: 10px; align-items: flex-start; }
 .bubble-ava { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; flex-shrink: 0; animation: pop .5s var(--ease) both; }

@@ -143,11 +143,12 @@ export default function DogProfile() {
     const years = Array.from(new Set(shows.map(s => s.date.slice(0, 4)))).sort().reverse();
     const visible = shows.filter(s => year === 'all' || s.date.startsWith(year));
     const champs = state.championships.filter(c => c.dogId === dog!.id);
-    const certs = shows.filter(s => s.certificates).length, titles = shows.filter(s => s.titles).length;
+    const list = (v?: string) => (v ?? '').split(',').map(t => t.trim()).filter(Boolean);
+    const certs = shows.reduce((a, s) => a + list(s.certificates).length, 0), titles = shows.reduce((a, s) => a + list(s.titles).length, 0) + champs.length;
     const showCost = (s: Show) => state.expenses.filter(e => e.showId === s.id).reduce((a, e) => a + e.amount, 0);
     return (
       <div className="stack">
-        <div className="grid cols-3"><Stat icon={<Trophy size={22} />} value={shows.length} label="Wystawy" /><Stat icon={<Award size={22} />} value={certs} label="Certyfikaty" /><Stat icon={<Medal size={22} />} value={titles} label="Tytuły" /></div>
+        <div className="grid stats-3"><Stat icon={<Trophy size={22} />} value={shows.length} label="Wystawy" /><Stat icon={<Award size={22} />} value={certs} label="Certyfikaty" /><Stat icon={<Medal size={22} />} value={titles} label="Tytuły" /></div>
         <Tabs value={sub} onChange={setSub} items={[{ key: 'shows', label: 'Wystawy' }, { key: 'champ', label: 'Championaty' }]} />
         {sub === 'shows' && (
           <>
@@ -173,9 +174,10 @@ export default function DogProfile() {
         )}
         {shareShow && <ShareComposer draft={shareShow} onClose={() => setShareShow(null)} />}
         {editShow && <ShowForm s={editShow} onClose={() => setEditShow(null)} onSave={s => { upsert('shows', s); setEditShow(null); toast('Zapisano'); }} />}
-        {editCh && <Modal title="Championat" onClose={() => setEditCh(null)} actions={<><button className="btn secondary" onClick={() => setEditCh(null)}>Anuluj</button><button className="btn" onClick={() => { upsert('championships', editCh); setEditCh(null); }}>Zapisz</button></>}>
+        {editCh && <Modal title="Championat" onClose={() => setEditCh(null)} actions={<><button className="btn secondary" onClick={() => setEditCh(null)}>Anuluj</button><button className="btn" disabled={!editCh.title.trim()} onClick={() => { upsert('championships', { ...editCh, title: editCh.title.trim() }); setEditCh(null); toast('Zapisano'); }}>Zapisz</button></>}>
           <Field label="Kraj"><select value={editCh.country} onChange={e => setEditCh({ ...editCh, country: e.target.value })}>{COUNTRIES.map(c => <option key={c}>{c}</option>)}</select></Field>
-          <Field label="Tytuł"><select value={editCh.title} onChange={e => setEditCh({ ...editCh, title: e.target.value })}>{['Champion', 'Junior Champion', 'Interchampion', 'Veteran Champion', 'Grand Champion', 'Multi Champion', 'Zwycięzca Klubu', 'Inny'].map(c => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="Tytuł"><select value={CHAMP_TITLES.includes(editCh.title) ? editCh.title : 'Inny'} onChange={e => setEditCh({ ...editCh, title: e.target.value === 'Inny' ? '' : e.target.value })}>{[...CHAMP_TITLES, 'Inny'].map(c => <option key={c}>{c}</option>)}</select></Field>
+          {!CHAMP_TITLES.includes(editCh.title) && <Field label="Nazwa tytułu"><input autoFocus value={editCh.title} placeholder="np. Champion Polski Młodzieży" onChange={e => setEditCh({ ...editCh, title: e.target.value })} /></Field>}
         </Modal>}
       </div>
     );
@@ -351,10 +353,15 @@ function StudForm({ m, onClose, onSave }: { m: StudMating; onClose: () => void; 
   );
 }
 
+const CHAMP_TITLES = ['Champion', 'Junior Champion', 'Interchampion', 'Veteran Champion', 'Grand Champion', 'Multi Champion', 'Zwycięzca Klubu'];
+
 function ShowForm({ s, onClose, onSave }: { s: Show; onClose: () => void; onSave: (s: Show) => void }) {
   const [x, setX] = useState(s);
   const toggle = (key: 'titles' | 'certificates', v: string) => { const cur = (x[key] ?? '').split(',').map(t => t.trim()).filter(Boolean); setX({ ...x, [key]: (cur.includes(v) ? cur.filter(c => c !== v) : [...cur, v]).join(', ') }); };
   const has = (key: 'titles' | 'certificates', v: string) => (x[key] ?? '').split(',').map(t => t.trim()).includes(v);
+  const [extra, setExtra] = useState('');
+  const own = (x.titles ?? '').split(',').map(t => t.trim()).filter(t => t && !SHOW_TITLES.includes(t)); // tytuły wpisane ręcznie
+  const addOwn = () => { const t = extra.trim().replace(/,/g, ' '); if (!t) return; if (!has('titles', t)) toggle('titles', t); setExtra(''); };
   return (
     <Modal title="Wystawa" onClose={onClose} wide actions={<><button className="btn secondary" onClick={onClose}>Anuluj</button><button className="btn" disabled={!x.city.trim() || !x.date} onClick={() => onSave(x)}>Zapisz</button></>}>
       <h3>Podstawowe informacje</h3>
@@ -372,8 +379,9 @@ function ShowForm({ s, onClose, onSave }: { s: Show; onClose: () => void; onSave
         <Field label="Lokata"><select value={x.place ?? ''} onChange={e => setX({ ...x, place: e.target.value })}><option value="">—</option>{['1', '2', '3', '4', 'bez lokaty'].map(c => <option key={c}>{c}</option>)}</select></Field>
         <Field label="Sędzia"><input value={x.judge ?? ''} onChange={e => setX({ ...x, judge: e.target.value })} /></Field>
       </div>
-      <Field label="Certyfikaty / wnioski"><div className="chips">{SHOW_CERTS.map(c => <button type="button" key={c} className={`chip ${has('certificates', c) ? 'on' : ''}`} onClick={() => toggle('certificates', c)}>{c}</button>)}</div></Field>
-      <Field label="Tytuły"><div className="chips">{SHOW_TITLES.map(c => <button type="button" key={c} className={`chip ${has('titles', c) ? 'on' : ''}`} onClick={() => toggle('titles', c)}>{c}</button>)}</div></Field>
+      <Field label="Certyfikaty / wnioski"><div className="chips">{SHOW_CERTS.map(c => <button type="button" key={c} className={`chip ${has('certificates', c) ? 'on' : ''}`} aria-pressed={has('certificates', c)} onClick={() => toggle('certificates', c)}>{c}</button>)}</div></Field>
+      <Field label="Tytuły"><div className="chips">{[...SHOW_TITLES, ...own].map(c => <button type="button" key={c} className={`chip ${has('titles', c) ? 'on' : ''}`} aria-pressed={has('titles', c)} onClick={() => toggle('titles', c)}>{c}</button>)}</div>
+        <div className="chip-add"><input value={extra} placeholder="Inny tytuł, np. Zwycięzca Polski" onChange={e => setExtra(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addOwn(); } }} /><button type="button" className="btn secondary sm" disabled={!extra.trim()} onClick={addOwn}><Plus size={14} /> Dodaj</button></div></Field>
       <Field label="Notatki"><textarea value={x.notes ?? ''} onChange={e => setX({ ...x, notes: e.target.value })} /></Field>
     </Modal>
   );
