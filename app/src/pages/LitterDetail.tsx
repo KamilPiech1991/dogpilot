@@ -69,7 +69,7 @@ export default function LitterDetail() {
     <div>
       {share && <ShareComposer draft={share} onClose={() => setShare(null)} />}
       <ArtHeader tone="green" icon={<PawPrint size={24} />} back={() => nav('/mioty')} title={litter.name} sub={`Ur. ${fmtDate(litter.birthDate)} (${age} dni) · Matka: ${litter.motherName} · Ojciec: ${litter.fatherName || '—'}`} actions={<><button className="btn secondary" onClick={announce}><Megaphone size={16} /> Ogłoś miot</button><button className="btn secondary" onClick={() => setEditLitter(true)}><Pencil size={16} /> Edytuj miot</button></>}>
-        {pups.length > 0 && <div className="avatar-stack">{pups.slice(0, 8).map(x => <span key={x.id} title={x.name} style={{ borderColor: x.markerColor }}>{x.photo ? <img src={x.photo} alt="" /> : <PawPrint size={16} />}</span>)}<small>{pups.length} {pups.length === 1 ? 'szczenię' : pups.length < 5 ? 'szczenięta' : 'szczeniąt'}</small></div>}
+        {pups.length > 0 && <div className="avatar-stack">{pups.slice(0, 8).map(x => <Link key={x.id} to={`/szczenieta/${x.id}`} title={`Otwórz: ${x.name}`} aria-label={`Otwórz profil: ${x.name}`} style={{ borderColor: x.markerColor }}>{x.photo ? <img src={x.photo} alt="" /> : <PawPrint size={16} />}</Link>)}<small>{pups.length} {pups.length === 1 ? 'szczenię' : pups.length < 5 ? 'szczenięta' : 'szczeniąt'}</small></div>}
       </ArtHeader>
       <Tabs value={tab} onChange={setTab} items={[{ key: 'card', label: 'Metryka miotu' }, { key: 'puppies', label: `Szczenięta (${pups.length})` }, { key: 'analysis', label: 'Rozwój' }, { key: 'care', label: `Plan odchowu (${pct}%)` }, { key: 'birth', label: 'Dziennik porodu' }, { key: 'money', label: 'Rentowność' }, { key: 'pack', label: 'Nowy dom' }]} />
 
