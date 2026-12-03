@@ -4,7 +4,7 @@ import { addDays, today, uid } from './format';
 export function emptyState(): AppState {
   return {
     profile: { module: 'breeder', plan: 'free', kennelName: '', breederName: '', onboarded: false },
-    dogs: [], health: [], breedings: [], studMatings: [], litters: [], puppies: [], weights: [], shows: [], championships: [], expenses: [], reminders: [], heats: [], incomes: [], members: [],
+    dogs: [], health: [], breedings: [], studMatings: [], litters: [], puppies: [], weights: [], shows: [], championships: [], qualifications: [], expenses: [], reminders: [], heats: [], incomes: [], members: [],
   };
 }
 

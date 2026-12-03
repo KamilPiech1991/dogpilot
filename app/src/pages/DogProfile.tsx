@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pencil, Plus, Cake, Syringe, Trophy, Heart, PawPrint, Scale, Receipt, Calendar, Flower2, GitBranch, Award, Medal, CalendarDays } from 'lucide-react';
+import { Pencil, Plus, Cake, Syringe, Trophy, Heart, PawPrint, Scale, Receipt, Calendar, Flower2, GitBranch, Award, Medal, CalendarDays, BadgeCheck } from 'lucide-react';
 import { buildPedigree, coefficientOfInbreeding, type PedNode } from '../app/pedigree';
 import { heatStats } from '../app/heat';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -15,7 +15,7 @@ import { Share2 } from 'lucide-react';
 import { ageText, breedingUntil, fmtDate, fmtDateTime, fmtMoney, nowLocal, today, uid } from '../app/format';
 import ChampionshipPlanner from '../components/ChampionshipPlanner';
 import { cwcProblems, monthsBetween, suggestClass, classesAt } from '../app/championship';
-import { COUNTRIES, HEALTH_KINDS, HEALTH_LABEL, SHOW_CERTS, SHOW_CLASSES, SHOW_GRADES, SHOW_RANKS, SHOW_TITLES, type Breeding, type Championship, type HealthKind, type HealthRecord, type Show, type StudMating, type Weight, type Heat } from '../app/types';
+import { COUNTRIES, HEALTH_KINDS, HEALTH_LABEL, SHOW_CERTS, SHOW_CLASSES, SHOW_GRADES, SHOW_RANKS, SHOW_TITLES, type Breeding, type Championship, type Qualification, QUALIFICATION_GROUPS, QUALIFICATION_TITLES, type HealthKind, type HealthRecord, type Show, type StudMating, type Weight, type Heat } from '../app/types';
 import { pregnancyInfo } from '../app/pregnancy';
 
 type Tab = 'card' | 'health' | 'breeding' | 'pedigree' | 'career' | 'weight' | 'timeline';
@@ -136,23 +136,27 @@ export default function DogProfile() {
   }
 
   function CareerTab() {
-    const [sub, setSub] = useState<'shows' | 'champ'>('shows');
+    type Sub = 'shows' | 'champ' | 'qual';
+    const sub = (['champ', 'qual'].includes(params.get('sub') ?? '') ? params.get('sub') : 'shows') as Sub;
+    const setSub = (v: Sub) => { const n = new URLSearchParams(params); if (v === 'shows') n.delete('sub'); else n.set('sub', v); setParams(n, { replace: true }); };
     const [shareShow, setShareShow] = useState<ShareDraft | null>(null);
     const [editShow, setEditShow] = useState<Show | null>(null);
     const [editCh, setEditCh] = useState<Championship | null>(null);
+    const [editQ, setEditQ] = useState<Qualification | null>(null);
     const [year, setYear] = useState('all');
     const shows = state.shows.filter(s => s.dogId === dog!.id).sort((a, b) => b.date.localeCompare(a.date));
     const years = Array.from(new Set(shows.map(s => s.date.slice(0, 4)))).sort().reverse();
     const visible = shows.filter(s => year === 'all' || s.date.startsWith(year));
     const champs = state.championships.filter(c => c.dogId === dog!.id);
+    const quals = (state.qualifications ?? []).filter(q => q.dogId === dog!.id).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
     const list = (v?: string) => (v ?? '').split(',').map(t => t.trim()).filter(Boolean);
-    const certs = shows.reduce((a, s) => a + list(s.certificates).length, 0), titles = shows.reduce((a, s) => a + list(s.titles).length, 0) + champs.length;
+    const certs = shows.reduce((a, s) => a + list(s.certificates).length, 0), titles = shows.reduce((a, s) => a + list(s.titles).length, 0) + champs.length + (state.qualifications ?? []).filter(q => q.dogId === dog!.id).length;
     const showCost = (s: Show) => state.expenses.filter(e => e.showId === s.id).reduce((a, e) => a + e.amount, 0);
     return (
       <div className="stack">
         <div className="grid stats-3"><Stat icon={<Trophy size={22} />} value={shows.length} label="Wystawy" /><Stat icon={<Award size={22} />} value={certs} label="Certyfikaty" /><Stat icon={<Medal size={22} />} value={titles} label="Tytuły" /></div>
         <ChampionshipPlanner dog={dog!} />
-        <Tabs value={sub} onChange={setSub} items={[{ key: 'shows', label: 'Wystawy' }, { key: 'champ', label: 'Championaty' }]} />
+        <Tabs value={sub} onChange={setSub} items={[{ key: 'shows', label: 'Wystawy' }, { key: 'champ', label: 'Championaty' }, { key: 'qual', label: `Uprawnienia${quals.length ? ` (${quals.length})` : ''}` }]} />
         {sub === 'shows' && (
           <>
             <div className="row between no-print">
@@ -175,6 +179,34 @@ export default function DogProfile() {
             <div className="row no-print"><button className="btn" onClick={() => { if (!limits.canAddChampionship()) { toast('Plan FREE: maks. 6 championatów. Przejdź na PRO.'); return; } setEditCh({ id: uid(), dogId: dog!.id, country: 'Polska', title: 'Champion' }); }}><Plus size={18} /> Dodaj championat</button></div>
           </>
         )}
+        {sub === 'qual' && (
+          <>
+            {quals.length === 0 && <Card><Empty icon={<BadgeCheck size={28} />}>Dodaj uprawnienia, egzaminy i role {dog!.sex === 'female' ? 'suki' : 'psa'}: pies przewodnik, dogoterapia, IGP, agility…</Empty></Card>}
+            <div className="stack">{quals.map(q => { const exp = q.validUntil && q.validUntil < today(); return (
+              <div key={q.id} className="card row between" style={{ alignItems: 'flex-start' }}>
+                <div className="row" style={{ alignItems: 'flex-start' }}><BadgeCheck size={20} style={{ color: 'var(--accent)', flex: 'none', marginTop: 2 }} /><div>
+                  <b>{q.title}</b>
+                  <div className="muted" style={{ fontSize: 13 }}>{[q.date && fmtDate(q.date), q.org, q.result, q.certNo && `nr ${q.certNo}`].filter(Boolean).join(' · ') || '—'}</div>
+                  {q.validUntil && <span className={`badge ${exp ? 'danger' : 'gray'}`} style={{ marginTop: 4 }}>{exp ? 'wygasło' : 'ważne do'} {fmtDate(q.validUntil)}</span>}
+                  {q.notes && <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>{q.notes}</div>}
+                </div></div>
+                <div style={{ flex: 'none' }}><EditBtn onClick={() => setEditQ(q)} /><DelBtn onClick={() => confirmDel() && remove('qualifications', q.id)} /></div>
+              </div>); })}</div>
+            <div className="row no-print"><button className="btn" onClick={() => setEditQ({ id: uid(), dogId: dog!.id, title: 'Pies przewodnik', date: today() })}><Plus size={18} /> Dodaj uprawnienie</button></div>
+          </>
+        )}
+        {editQ && <Modal title="Uprawnienie / egzamin" onClose={() => setEditQ(null)} actions={<><button className="btn secondary" onClick={() => setEditQ(null)}>Anuluj</button><button className="btn" disabled={!editQ.title.trim()} onClick={() => { upsert('qualifications', { ...editQ, title: editQ.title.trim() }); setEditQ(null); toast('Zapisano'); }}>Zapisz</button></>}>
+          <Field label="Rodzaj"><select value={QUALIFICATION_TITLES.includes(editQ.title) ? editQ.title : 'Inne'} onChange={e => setEditQ({ ...editQ, title: e.target.value === 'Inne' ? '' : e.target.value })}>{QUALIFICATION_GROUPS.map(g => <optgroup key={g.group} label={g.group}>{g.items.map(c => <option key={c}>{c}</option>)}</optgroup>)}<option>Inne</option></select></Field>
+          {!QUALIFICATION_TITLES.includes(editQ.title) && <Field label="Nazwa"><input autoFocus value={editQ.title} placeholder="np. Pies terapeutyczny – atest" onChange={e => setEditQ({ ...editQ, title: e.target.value })} /></Field>}
+          <div className="form-grid">
+            <Field label="Data zdobycia"><input type="date" value={editQ.date ?? ''} onChange={e => setEditQ({ ...editQ, date: e.target.value || undefined })} /></Field>
+            <Field label="Ważne do (opcjonalnie)"><input type="date" value={editQ.validUntil ?? ''} onChange={e => setEditQ({ ...editQ, validUntil: e.target.value || undefined })} /></Field>
+            <Field label="Organizacja / wydający"><input value={editQ.org ?? ''} placeholder="np. fundacja, oddział ZKwP, sędzia" onChange={e => setEditQ({ ...editQ, org: e.target.value })} /></Field>
+            <Field label="Nr certyfikatu"><input value={editQ.certNo ?? ''} onChange={e => setEditQ({ ...editQ, certNo: e.target.value })} /></Field>
+          </div>
+          <Field label="Wynik / ocena"><input value={editQ.result ?? ''} placeholder="np. 285 pkt, ocena doskonała" onChange={e => setEditQ({ ...editQ, result: e.target.value })} /></Field>
+          <Field label="Notatki"><textarea value={editQ.notes ?? ''} onChange={e => setEditQ({ ...editQ, notes: e.target.value })} /></Field>
+        </Modal>}
         {shareShow && <ShareComposer draft={shareShow} onClose={() => setShareShow(null)} />}
         {editShow && <ShowForm s={editShow} birthDate={dog!.birthDate} onClose={() => setEditShow(null)} onSave={s => { upsert('shows', s); setEditShow(null); toast('Zapisano'); }} />}
         {editCh && <Modal title="Championat" onClose={() => setEditCh(null)} actions={<><button className="btn secondary" onClick={() => setEditCh(null)}>Anuluj</button><button className="btn" disabled={!editCh.title.trim()} onClick={() => { upsert('championships', { ...editCh, title: editCh.title.trim() }); setEditCh(null); toast('Zapisano'); }}>Zapisz</button></>}>

@@ -206,6 +206,24 @@ export interface Show {
   notes?: string;
 }
 
+/** Uprawnienia, egzaminy i role użytkowe (pies przewodnik, dogoterapia, IGP, agility…). */
+export interface Qualification {
+  id: string;
+  dogId: string;
+  title: string;
+  date?: string; // data zdobycia / egzaminu
+  org?: string; // organizacja, fundacja, sędzia
+  certNo?: string;
+  validUntil?: string; // np. atest dogoterapeutyczny
+  result?: string; // ocena / punkty / stopień
+  notes?: string;
+}
+export const QUALIFICATION_GROUPS: { group: string; items: string[] }[] = [
+  { group: 'Pies pracujący', items: ['Pies przewodnik', 'Pies do dogoterapii', 'Pies asystujący', 'Pies ratowniczy', 'Pies tropiący', 'Pies służbowy', 'Pies myśliwski'] },
+  { group: 'Egzaminy i sporty', items: ['Egzamin PT (posłuszeństwo)', 'BH-VT', 'IGP 1', 'IGP 2', 'IGP 3', 'Obedience', 'Rally-O', 'Agility', 'Próby pracy', 'Psi Obywatel (CGC)'] },
+];
+export const QUALIFICATION_TITLES = QUALIFICATION_GROUPS.flatMap(g => g.items);
+
 export interface Championship {
   id: string;
   dogId: string;
@@ -293,6 +311,7 @@ export interface AppState {
   weights: Weight[];
   shows: Show[];
   championships: Championship[];
+  qualifications: Qualification[];
   expenses: Expense[];
   reminders: Reminder[];
   heats: Heat[];

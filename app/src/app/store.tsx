@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from 'react';
-import type { AppState, Dog, Breeding, StudMating, Litter, Puppy, Weight, Show, Championship, Expense, Reminder, HealthRecord, Profile, Heat, Income, Member } from './types';
+import type { AppState, Dog, Breeding, StudMating, Litter, Puppy, Weight, Show, Championship, Qualification, Expense, Reminder, HealthRecord, Profile, Heat, Income, Member } from './types';
 import { FREE_LIMITS } from './types';
 import { emptyState } from './seed';
 import { setCurrency, setLocale } from './format';
@@ -17,8 +17,8 @@ type Action =
   | { type: 'remove'; coll: CollKey; id: string }
   | { type: 'bulk'; fn: (s: AppState) => AppState };
 
-type CollKey = 'dogs' | 'health' | 'breedings' | 'studMatings' | 'litters' | 'puppies' | 'weights' | 'shows' | 'championships' | 'expenses' | 'reminders' | 'heats' | 'incomes' | 'members';
-type AnyItem = Dog | HealthRecord | Breeding | StudMating | Litter | Puppy | Weight | Show | Championship | Expense | Reminder | Heat | Income | Member;
+type CollKey = 'dogs' | 'health' | 'breedings' | 'studMatings' | 'litters' | 'puppies' | 'weights' | 'shows' | 'championships' | 'qualifications' | 'expenses' | 'reminders' | 'heats' | 'incomes' | 'members';
+type AnyItem = Dog | HealthRecord | Breeding | StudMating | Litter | Puppy | Weight | Show | Championship | Qualification | Expense | Reminder | Heat | Income | Member;
 
 function reducer(s: AppState, a: Action): AppState {
   switch (a.type) {
