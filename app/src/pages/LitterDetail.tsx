@@ -7,7 +7,7 @@ import { Card, Chips, Empty, Field, Modal, Tabs, confirmDel, sexIcon, DelBtn, Ed
 import { PhotoPicker, ArtHeader, KV } from '../components/ui';
 import { litterStats } from '../app/litters';
 import { LitterForm } from './Litters';
-import { daysBetween, fmtDate, fmtDateTime, nowLocal, today, uid } from '../app/format';
+import { daysBetween, fmtDate, fmtDateTime, nowLocal, toLocalInput, today, uid } from '../app/format';
 import { ACCUSTOMED_ITEMS, LITTER_CHECKLIST, MARKER_COLORS, INCOME_CATEGORIES, type HealthKind, type LitterPack, type Puppy, type BirthEvent, type Income, type Expense } from '../app/types';
 import { fmtMoney } from '../app/format';
 import { ShareComposer, type ShareDraft } from '../components/Social';
@@ -290,11 +290,12 @@ export default function LitterDetail() {
   }
 
   function BulkWeight() {
-    const [date, setDate] = useState(nowLocal());
+    const lastDate = state.weights.filter(w => pups.some(p => p.id === w.puppyId)).map(w => w.date).sort().pop();
+    const [date, setDate] = useState(toLocalInput(lastDate));
     const [vals, setVals] = useState<Record<string, string>>({});
     return (
       <Modal title="Ważenie całego miotu" onClose={() => setBulkWeight(false)} actions={<><button className="btn secondary" onClick={() => setBulkWeight(false)}>Anuluj</button><button className="btn" onClick={() => { const items = pups.filter(p => vals[p.id]).map(p => ({ id: uid(), puppyId: p.id, date, grams: Number(vals[p.id]) })); dispatch({ type: 'bulk', fn: s => ({ ...s, weights: [...s.weights, ...items] }) }); setBulkWeight(false); toast(`Zapisano ${items.length} pomiarów`); }}>Zapisz</button></>}>
-        <Field label="Data i godzina"><input type="datetime-local" value={date} onChange={e => setDate(e.target.value)} /></Field>
+        <Field label="Data i godzina"><div className="row" style={{ gap: 6 }}><input type="datetime-local" value={date} onChange={e => setDate(e.target.value)} style={{ flex: 1 }} /><button type="button" className="btn secondary sm" onClick={() => setDate(nowLocal())}>Teraz</button></div></Field>
         {pups.map(p => <Field key={p.id} label={`${p.name} (g)`}><input type="number" value={vals[p.id] ?? ''} onChange={e => setVals({ ...vals, [p.id]: e.target.value })} placeholder={`ostatnio: ${lastWeights(p.id).pop()?.grams ?? '—'} g`} /></Field>)}
       </Modal>
     );

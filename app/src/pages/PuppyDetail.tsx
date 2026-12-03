@@ -6,7 +6,7 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianG
 import { useStore } from '../app/store';
 import { Card, Chips, Empty, Field, KV, Modal, Tabs, confirmDel, sexLabel, EditBtn, DelBtn } from '../components/ui';
 import { ArtHeader } from '../components/ui';
-import { fmtDate, fmtDateTime, fmtMoney, nowLocal, today, uid } from '../app/format';
+import { fmtDate, fmtDateTime, fmtMoney, nowLocal, toLocalInput, today, uid } from '../app/format';
 import { CHARACTER_TAGS, HEALTH_LABEL, type HealthRecord, type Puppy, type PuppyOwner, type Weight } from '../app/types';
 import { buildPawIdPayload, encodePawId } from '../app/pawid';
 import { PuppyForm, useRemovePuppy } from './LitterDetail';
@@ -46,7 +46,7 @@ export default function PuppyDetail() {
       </div>}
 
       {tab === 'weights' && <div className="stack">
-        <div className="row no-print"><button className="btn" onClick={() => setEditW({ id: uid(), puppyId: puppy.id, date: nowLocal(), grams: weights[weights.length - 1]?.grams ?? puppy.birthWeightG ?? 0 })}><Plus size={18} /> Dodaj pomiar</button></div>
+        <div className="row no-print"><button className="btn" onClick={() => setEditW({ id: uid(), puppyId: puppy.id, date: toLocalInput(weights[weights.length - 1]?.date), grams: weights[weights.length - 1]?.grams ?? puppy.birthWeightG ?? 0 })}><Plus size={18} /> Dodaj pomiar</button></div>
         <Card title="Krzywa wagi">
           {weights.length >= 2 && <div style={{ height: 220 }}><ResponsiveContainer><LineChart data={weights.map(w => ({ d: fmtDate(w.date), g: w.grams }))}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="d" fontSize={11} /><YAxis fontSize={11} unit=" g" domain={['auto', 'auto']} /><Tooltip /><Line isAnimationActive={false} type="monotone" dataKey="g" stroke={puppy.markerColor} strokeWidth={2} /></LineChart></ResponsiveContainer></div>}
           <div className="list" style={{ marginTop: 10 }}>{[...weights].reverse().map((w, i, arr) => { const prev = arr[i + 1]; return <div key={w.id} className="list-item" style={{ borderLeft: `4px solid ${puppy.markerColor}` }}><div><div className="title">{w.grams} g {prev && <small style={{ color: w.grams - prev.grams >= 0 ? 'var(--success)' : 'var(--danger)' }}>({w.grams - prev.grams >= 0 ? '+' : ''}{w.grams - prev.grams} g)</small>}</div><small>{fmtDateTime(w.date)}</small></div><div><EditBtn onClick={() => setEditW(w)} /><DelBtn onClick={() => confirmDel() && remove('weights', w.id)} /></div></div>; })}</div>
@@ -88,7 +88,7 @@ export default function PuppyDetail() {
       {tab === 'pack' && <PackTab />}
 
       {editing && <PuppyForm initial={puppy} litterId={litter.id} index={0} onClose={() => setEditing(false)} onSave={p => { upsert('puppies', p); setEditing(false); toast('Zapisano'); }} />}
-      {editW && <Modal title="Pomiar wagi" onClose={() => setEditW(null)} actions={<><button className="btn secondary" onClick={() => setEditW(null)}>Anuluj</button><button className="btn" disabled={!editW.grams} onClick={() => { upsert('weights', editW); setEditW(null); }}>Zapisz</button></>}><Field label="Data i godzina"><input type="datetime-local" value={editW.date} onChange={e => setEditW({ ...editW, date: e.target.value })} /></Field><Field label="Waga (g)"><input type="number" value={editW.grams || ''} onChange={e => setEditW({ ...editW, grams: Number(e.target.value) })} /></Field></Modal>}
+      {editW && <Modal title="Pomiar wagi" onClose={() => setEditW(null)} actions={<><button className="btn secondary" onClick={() => setEditW(null)}>Anuluj</button><button className="btn" disabled={!editW.grams} onClick={() => { upsert('weights', editW); setEditW(null); }}>Zapisz</button></>}><Field label="Data i godzina"><div className="row" style={{ gap: 6 }}><input type="datetime-local" value={editW.date} onChange={e => setEditW({ ...editW, date: e.target.value })} style={{ flex: 1 }} /><button type="button" className="btn secondary sm" onClick={() => setEditW({ ...editW, date: nowLocal() })}>Teraz</button></div></Field><Field label="Waga (g)"><input type="number" value={editW.grams || ''} onChange={e => setEditW({ ...editW, grams: Number(e.target.value) })} /></Field></Modal>}
       {editH && <HealthForm rec={editH} onClose={() => setEditH(null)} onSave={r => { upsert('health', r); setEditH(null); toast('Zapisano'); }} />}
     </div>
   );

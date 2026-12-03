@@ -27,3 +27,6 @@ export function ageText(birth: string): string {
 }
 export const monthKey = (s: string) => s.slice(0, 7);
 export const MONTHS_SHORT = ['Sty', 'Lut', 'Mar', 'Kwi', 'Maj', 'Cze', 'Lip', 'Sie', 'Wrz', 'Paź', 'Lis', 'Gru'];
+
+/** Data pomiaru w formacie pola datetime-local (YYYY-MM-DDTHH:mm). */
+export const toLocalInput = (s?: string) => !s ? nowLocal() : s.length === 10 ? `${s}T12:00` : s.slice(0, 16);
