@@ -39,6 +39,7 @@ function reducer(s: AppState, a: Action): AppState {
 export function normalizeState(raw: Partial<AppState>): AppState {
   const st = { ...emptyState(), ...raw, profile: { ...emptyState().profile, ...(raw.profile ?? {}) } } as AppState;
   st.litters = st.litters.map(l => ({ ...l, birthDiary: l.birthDiary ?? [] }));
+  if (st.health.some(h => h.kind === 'parasite')) st.health = st.health.map(h => h.kind === 'parasite' ? { ...h, kind: 'deworming' } : h);
   return st;
 }
 

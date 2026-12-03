@@ -15,7 +15,7 @@ import { Share2 } from 'lucide-react';
 import { ageText, fmtDate, fmtDateTime, fmtMoney, nowLocal, today, uid } from '../app/format';
 import ChampionshipPlanner from '../components/ChampionshipPlanner';
 import { cwcProblems, monthsBetween, suggestClass, classesAt } from '../app/championship';
-import { COUNTRIES, HEALTH_LABEL, SHOW_CERTS, SHOW_CLASSES, SHOW_GRADES, SHOW_RANKS, SHOW_TITLES, type Breeding, type Championship, type HealthKind, type HealthRecord, type Show, type StudMating, type Weight, type Heat } from '../app/types';
+import { COUNTRIES, HEALTH_KINDS, HEALTH_LABEL, SHOW_CERTS, SHOW_CLASSES, SHOW_GRADES, SHOW_RANKS, SHOW_TITLES, type Breeding, type Championship, type HealthKind, type HealthRecord, type Show, type StudMating, type Weight, type Heat } from '../app/types';
 import { pregnancyInfo } from '../app/pregnancy';
 
 type Tab = 'card' | 'health' | 'breeding' | 'pedigree' | 'career' | 'weight' | 'timeline';
@@ -75,7 +75,7 @@ export default function DogProfile() {
   function HealthTab() {
     const [edit, setEdit] = useState<HealthRecord | null>(null);
     const recs = state.health.filter(h => h.dogId === dog!.id).sort((a, b) => b.date.localeCompare(a.date));
-    const groups: HealthKind[] = ['vaccination', 'deworming', 'parasite', 'procedure', 'exam'];
+    const groups = HEALTH_KINDS;
     const t = today();
     return (
       <div className="stack">
@@ -258,7 +258,7 @@ export function HealthForm({ rec, onClose, onSave, pickDog }: { rec: HealthRecor
     <Modal title="Wpis zdrowotny" onClose={onClose} actions={<><button className="btn secondary" onClick={onClose}>Anuluj</button><button className="btn" disabled={!r.name.trim() || !r.date} onClick={() => onSave(r)}>Zapisz</button></>}>
       {pickDog && <Field label="Pies *"><select value={r.dogId ?? ''} onChange={e => setR({ ...r, dogId: e.target.value || undefined })}><option value="">— wybierz —</option>{state.dogs.map(d => <option key={d.id} value={d.id}>{d.name} ({d.pedigreeName})</option>)}</select></Field>}
       <div className="form-grid">
-        <Field label="Rodzaj"><select value={r.kind} onChange={e => setR({ ...r, kind: e.target.value as HealthKind })}>{(Object.keys(HEALTH_LABEL) as HealthKind[]).map(k => <option key={k} value={k}>{HEALTH_LABEL[k]}</option>)}</select></Field>
+        <Field label="Rodzaj"><select value={r.kind} onChange={e => setR({ ...r, kind: e.target.value as HealthKind })}>{HEALTH_KINDS.map(k => <option key={k} value={k}>{HEALTH_LABEL[k]}</option>)}</select></Field>
         <Field label="Nazwa / preparat *"><input value={r.name} onChange={e => setR({ ...r, name: e.target.value })} placeholder="np. Nobivac DHPPi" /></Field>
         <Field label="Data *"><input type="date" value={r.date} onChange={e => setR({ ...r, date: e.target.value })} /></Field>
         <Field label="Następny termin (przypomnienie)"><input type="date" value={r.nextDate ?? ''} onChange={e => setR({ ...r, nextDate: e.target.value || undefined })} /></Field>

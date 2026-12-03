@@ -65,11 +65,14 @@ export interface Member {
 export type HealthKind = 'vaccination' | 'deworming' | 'parasite' | 'procedure' | 'exam';
 export const HEALTH_LABEL: Record<HealthKind, string> = {
   vaccination: 'Szczepienie',
-  deworming: 'Odrobaczenie',
-  parasite: 'Ochrona przed pasożytami',
+  deworming: 'Odrobaczanie',
+  parasite: 'Odrobaczanie', // dawna „Ochrona przed pasożytami” – przy wczytaniu zamieniana na deworming
   procedure: 'Leczenie i zabiegi',
   exam: 'Badanie',
 };
+
+/** Rodzaje do wyboru w formularzach i grupach (bez dawnego 'parasite'). */
+export const HEALTH_KINDS: HealthKind[] = ['vaccination', 'deworming', 'procedure', 'exam'];
 
 export interface HealthRecord {
   id: string;
@@ -255,7 +258,7 @@ export interface Profile {
 
 export type Currency = 'PLN' | 'EUR' | 'USD';
 export type NotifKind = 'vaccination' | 'exam' | 'procedure' | 'prevention' | 'heat' | 'pregnancy' | 'show' | 'general';
-export const NOTIF_LABEL: Record<NotifKind, string> = { vaccination: 'Szczepienia', exam: 'Badania', procedure: 'Zabiegi', prevention: 'Profilaktyka (odrobaczanie, pasożyty)', heat: 'Cieczki', pregnancy: 'Ciąża i poród', show: 'Wystawy', general: 'Przypomnienia ogólne' };
+export const NOTIF_LABEL: Record<NotifKind, string> = { vaccination: 'Szczepienia', exam: 'Badania', procedure: 'Zabiegi', prevention: 'Odrobaczanie', heat: 'Cieczki', pregnancy: 'Ciąża i poród', show: 'Wystawy', general: 'Przypomnienia ogólne' };
 export interface NotifySettings {
   widget: boolean;           // sekcja z terminami na Starcie
   homeCount: number;         // ile pozycji pokazywać na Starcie
@@ -306,7 +309,7 @@ export const EXPENSE_CATEGORIES: Record<string, string[]> = {
   'Żywienie': ['Karma sucha', 'Karma mokra', 'Przysmaki', 'Inne'],
   'Suplementy i witaminy': ['Witaminy', 'Suplementy na stawy', 'Inne'],
   'Pielęgnacja': ['Kosmetyki', 'Groomer', 'Inne'],
-  'Weterynarz': ['Szczepienie', 'Odrobaczenie', 'Badanie', 'Zabieg', 'Wizyta kontrolna', 'Inne'],
+  'Weterynarz': ['Szczepienie', 'Odrobaczanie', 'Badanie', 'Zabieg', 'Wizyta kontrolna', 'Inne'],
   'Wyposażenie': ['Smycz/obroża', 'Legowisko', 'Zabawki', 'Klatka', 'Inne'],
   'Opłaty i składki': ['Składka klubowa', 'Rodowody', 'Rejestracja', 'Inne'],
   'Rozród i miot': ['Krycie', 'Inseminacja', 'USG/RTG', 'Akcesoria dla szczeniąt', 'Chipowanie', 'Inne'],

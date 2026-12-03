@@ -108,6 +108,7 @@ export const RULES: Rule[] = [
   [/^spodziewana ok\. (.+?)( \(szacunek\))?$/, (m, T) => `expected approx. ${T(m[1])}${m[2] ? ' (estimate)' : ''}`],
   [/^Zgłoś psa: (.+)$/, (m, T) => `Enter dog: ${T(m[1])}`],
   [/^Szczepienie: (.+)$/, (m, T) => `Vaccination: ${T(m[1])}`],
+  [/^Odrobaczanie: (.+)$/, (m, T) => `Deworming: ${T(m[1])}`],
   [/^Odrobaczenie: (.+)$/, (m, T) => `Deworming: ${T(m[1])}`],
   [/^Ochrona przed pasożytami: (.+)$/, (m, T) => `Parasite protection: ${T(m[1])}`],
   [/^Badanie: (.+)$/, (m, T) => `Exam: ${T(m[1])}`],

@@ -22,7 +22,7 @@ export function demoState(): AppState {
     { id: uid(), dogId: bubek.id, kind: 'vaccination', date: addDays(t, -340), nextDate: addDays(t, 25), name: 'Wścieklizna (Rabisin)' },
     { id: uid(), dogId: bubek.id, kind: 'deworming', date: addDays(t, -60), nextDate: addDays(t, 30), name: 'Drontal Plus' },
     { id: uid(), dogId: diana.id, kind: 'vaccination', date: addDays(t, -100), nextDate: addDays(t, 265), name: 'Nobivac DHPPi + L' },
-    { id: uid(), dogId: diana.id, kind: 'parasite', date: addDays(t, -20), nextDate: addDays(t, 10), name: 'Bravecto (kleszcze/pchły)' },
+    { id: uid(), dogId: diana.id, kind: 'deworming', date: addDays(t, -20), nextDate: addDays(t, 10), name: 'Bravecto (kleszcze/pchły)' },
     { id: uid(), dogId: diana.id, kind: 'exam', date: addDays(t, -150), name: 'Badanie krwi – morfologia', result: 'W normie' },
     { id: uid(), dogId: rocky.id, kind: 'procedure', date: addDays(t, -45), name: 'Czyszczenie zębów', vet: 'Klinika Reksio' },
   ];
