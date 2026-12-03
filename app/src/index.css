@@ -470,6 +470,10 @@ table.tbl td a { font-weight: 700; }
 .wiz-box { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; }
 .wiz-box.soft { background: var(--wz-soft); border-color: transparent; font-size: 14px; display: block; }
 .wiz-box.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.wiz-box.breed-until { flex-direction: row; align-items: center; gap: 12px; border-color: var(--primary); }
+.wiz-box.breed-until > svg { color: var(--primary-text, var(--primary)); flex: none; }
+.wiz-box.breed-until div { display: flex; flex-direction: column; gap: 2px; }
+.wiz-box.breed-until b { font-size: 20px; }
 @media (max-width: 480px) { .wiz-box.two { grid-template-columns: 1fr; } }
 .wiz-box input:not([type="file"]), .wiz-box select { height: 48px; padding: 0 14px; border: 2px solid var(--border); border-radius: 14px; background: var(--surface); font-size: 15px; width: 100%; box-sizing: border-box; transition: border-color .2s, box-shadow .2s; }
 .wiz-box input:focus { outline: none; border-color: var(--wz); box-shadow: 0 0 0 4px var(--wz-soft); }

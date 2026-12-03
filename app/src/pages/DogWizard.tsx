@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, Dog as DogIcon, PawPrint, QrCode, Search, Sparkles, Venus, Mars, ScanLine, Camera, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Dog as DogIcon, PawPrint, QrCode, Search, Sparkles, Venus, Mars, ScanLine, Camera, X, CalendarCheck } from 'lucide-react';
 import { useStore } from '../app/store';
 import { BREEDS, COLORS } from '../app/breeds';
-import { ageText, fmtDate, today, uid } from '../app/format';
+import { ageText, breedingUntil, fmtDate, today, uid } from '../app/format';
 import { PhotoPicker } from '../components/ui';
 import type { Dog, Sex } from '../app/types';
 
@@ -240,6 +240,7 @@ export default function DogWizard() {
                 <button type="button" key={k} className="sum-row" onClick={() => setStep(i < 7 ? 1 : i < 9 ? 2 : 3)} title="Kliknij, żeby poprawić"><span className="muted">{k}</span><b>{v}</b></button>
               ))}
             </div>
+            {female && !d.neutered && breedingUntil(d.birthDate) && <div className="wiz-box breed-until"><CalendarCheck size={22} /><div><small className="muted">Krycie możliwe do</small><b>{fmtDate(breedingUntil(d.birthDate))}</b><small className="muted">{breedingUntil(d.birthDate)! < today() ? 'Termin już minął – ' : ''}31 grudnia roku, w którym suka kończy 8 lat (regulamin hodowli ZKwP).</small></div></div>}
             {missing.length > 0 && <div className="wiz-box soft"><b>Możesz uzupełnić później:</b> {missing.join(', ')}. Karta jest gotowa w {pct}%.</div>}
           </>
         )}

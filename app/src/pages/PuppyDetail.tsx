@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
-import { ChevronUp, ChevronDown, Pencil, Plus, Copy, Printer, Globe, Syringe, Scale, PawPrint } from 'lucide-react';
+import { ChevronUp, ChevronDown, Pencil, Plus, Copy, Printer, Globe, Syringe, Scale, PawPrint, Home } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { useStore } from '../app/store';
 import { Card, Chips, Empty, Field, KV, Modal, Tabs, confirmDel, sexLabel, EditBtn, DelBtn } from '../components/ui';
 import { ArtHeader } from '../components/ui';
 import { fmtDate, fmtDateTime, fmtMoney, nowLocal, toLocalInput, today, uid } from '../app/format';
-import { CHARACTER_TAGS, HEALTH_LABEL, type HealthRecord, type Puppy, type PuppyOwner, type Weight } from '../app/types';
+import { CHARACTER_TAGS, HEALTH_LABEL, type Dog, type HealthRecord, type Puppy, type PuppyOwner, type Weight } from '../app/types';
 import { buildPawIdPayload, encodePawId } from '../app/pawid';
 import { PuppyForm, useRemovePuppy } from './LitterDetail';
 import { HealthForm } from './DogProfile';
@@ -16,7 +16,7 @@ type Tab = 'card' | 'weights' | 'health' | 'owner' | 'pawid' | 'pack';
 
 export default function PuppyDetail() {
   const { id } = useParams();
-  const { state, upsert, remove, toast } = useStore();
+  const { state, upsert, remove, toast, dispatch, limits } = useStore();
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab = (params.get('tab') as Tab) || 'card';
@@ -33,6 +33,27 @@ export default function PuppyDetail() {
   const payload = buildPawIdPayload(state, puppy);
   const code = encodePawId(payload);
   const mother = state.dogs.find(d => d.id === litter.motherId);
+  const ownDog = puppy.dogId ? state.dogs.find(d => d.id === puppy.dogId) : undefined;
+  const keepInKennel = () => {
+    if (!limits.canAddDog(puppy.sex)) { toast('Limit planu FREE osiągnięty. Przejdź na PRO, aby dodać więcej psów.'); return; }
+    if (!confirm(`Dodać ${puppy.name} do psów w hodowli? Dane, zdjęcie, rodzice, szczepienia i odrobaczania zostaną przepisane.`)) return;
+    const father = state.dogs.find(d => d.id === litter.fatherId);
+    const dog: Dog = {
+      id: uid(), name: puppy.name, pedigreeName: puppy.name, breed: litter.breed || mother?.breed || father?.breed || '', sex: puppy.sex,
+      birthDate: puppy.birthDateTime.slice(0, 10), color: puppy.color, chip: puppy.chip, pedigreeNo: puppy.pedigreeNo, photo: puppy.photo,
+      fatherId: litter.fatherId, fatherName: litter.fatherName, motherId: litter.motherId, motherName: litter.motherName,
+      kennelName: state.profile.kennelName || undefined, notes: [puppy.aboutText, puppy.privateNotes].filter(Boolean).join('\n\n') || undefined, createdAt: today(),
+    };
+    dispatch({ type: 'bulk', fn: s => ({
+      ...s,
+      dogs: [...s.dogs, dog],
+      puppies: s.puppies.map(p => p.id === puppy.id ? { ...p, dogId: dog.id } : p),
+      health: [...s.health, ...s.health.filter(h => h.puppyId === puppy.id).map(h => ({ ...h, id: uid(), puppyId: undefined, dogId: dog.id }))],
+      weights: [...s.weights, ...s.weights.filter(w => w.puppyId === puppy.id).map(w => ({ ...w, id: uid(), puppyId: undefined, dogId: dog.id }))],
+    }) });
+    toast(`${puppy.name} jest teraz w Twojej hodowli`);
+    nav(`/psy/${dog.id}`);
+  };
 
   return (
     <div>
@@ -40,6 +61,11 @@ export default function PuppyDetail() {
       <Tabs value={tab} onChange={t => setParams({ tab: t })} items={[{ key: 'card', label: 'Dane' }, { key: 'weights', label: 'Wagi' }, { key: 'health', label: 'Zdrowie' }, { key: 'owner', label: 'Nabywca i cena' }, { key: 'pawid', label: 'Karta przekazania' }, { key: 'pack', label: 'Nowy dom' }]} />
 
       {tab === 'card' && <div className="stack">
+        {puppy.birthStatus === 'alive' && <Card title="Zostaje w hodowli?" icon={<Home size={18} />}>
+          {ownDog
+            ? <div className="row between" style={{ gap: 10, flexWrap: 'wrap' }}><span>{puppy.name} ma już profil w Twoich psach.</span><Link className="btn secondary sm" to={`/psy/${ownDog.id}`}>Otwórz profil {puppy.sex === 'female' ? 'suki' : 'psa'}</Link></div>
+            : <div className="row between" style={{ gap: 10, flexWrap: 'wrap' }}><small className="muted" style={{ flex: '1 1 220px' }}>Dodaj {puppy.sex === 'female' ? 'ją' : 'go'} do swoich psów jednym kliknięciem – przepiszemy imię, datę urodzenia, rasę, rodziców, umaszczenie, chip, zdjęcie, wagi i wpisy zdrowia.</small><button className="btn sm" onClick={keepInKennel}><Plus size={14} /> Dodaj jako {puppy.sex === 'female' ? 'sukę' : 'psa'} w hodowli</button></div>}
+        </Card>}
         <Card title="Podstawowe informacje"><KV items={[['Imię', puppy.name], ['Data urodzenia', fmtDateTime(puppy.birthDateTime)], ['Płeć', sexLabel(puppy.sex)], ['Umaszczenie', puppy.color], ['Waga ur. (g)', puppy.birthWeightG], ['Status urodzenia', puppy.birthStatus === 'alive' ? 'Żywy' : puppy.birthStatus === 'stillborn' ? 'Martwo urodzony' : 'Padł']]} /></Card>
         <Card title="Rodzice"><KV items={[['Ojciec', litter.fatherName], ['Matka', litter.motherName], ['Rasa', mother?.breed]]} /></Card>
         <Card title="Dane identyfikacyjne"><KV items={[['Numer rodowodu', puppy.pedigreeNo], ['Numer chip', puppy.chip], ['Nr karty', puppy.pawId], ['Kolor obróżki', <span key="tag" style={{ display: 'inline-block', width: 18, height: 18, borderRadius: 9, background: puppy.markerColor, verticalAlign: 'middle' }} />]]} /></Card>

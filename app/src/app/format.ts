@@ -30,3 +30,6 @@ export const MONTHS_SHORT = ['Sty', 'Lut', 'Mar', 'Kwi', 'Maj', 'Cze', 'Lip', 'S
 
 /** Data pomiaru w formacie pola datetime-local (YYYY-MM-DDTHH:mm). */
 export const toLocalInput = (s?: string) => !s ? nowLocal() : s.length === 10 ? `${s}T12:00` : s.slice(0, 16);
+
+/** Do kiedy suka może być kryta: 31 grudnia roku, w którym kończy 8 lat (regulamin hodowli ZKwP). */
+export const breedingUntil = (birthDate?: string) => birthDate && /^\d{4}/.test(birthDate) ? `${Number(birthDate.slice(0, 4)) + 8}-12-31` : undefined;

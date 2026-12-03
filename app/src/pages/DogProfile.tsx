@@ -12,7 +12,7 @@ import DogForm from '../components/DogForm';
 import DogGallery from '../components/DogGallery';
 import { ShareComposer, type ShareDraft } from '../components/Social';
 import { Share2 } from 'lucide-react';
-import { ageText, fmtDate, fmtDateTime, fmtMoney, nowLocal, today, uid } from '../app/format';
+import { ageText, breedingUntil, fmtDate, fmtDateTime, fmtMoney, nowLocal, today, uid } from '../app/format';
 import ChampionshipPlanner from '../components/ChampionshipPlanner';
 import { cwcProblems, monthsBetween, suggestClass, classesAt } from '../app/championship';
 import { COUNTRIES, HEALTH_KINDS, HEALTH_LABEL, SHOW_CERTS, SHOW_CLASSES, SHOW_GRADES, SHOW_RANKS, SHOW_TITLES, type Breeding, type Championship, type HealthKind, type HealthRecord, type Show, type StudMating, type Weight, type Heat } from '../app/types';
@@ -60,7 +60,7 @@ export default function DogProfile() {
             <div className="avatar lg">{dog!.photo ? <img src={dog!.photo} alt="" /> : <PawPrint size={44} />}</div>
             <div style={{ flex: 1 }}>
               <h3>Podstawowe informacje</h3>
-              <KV items={[['Rasa', dog!.breed], ['Data urodzenia', fmtDate(dog!.birthDate)], ['Umaszczenie', dog!.color], ['Waga', dog!.weightKg ? `${dog!.weightKg} kg` : '—'], ['Płeć', dog!.sex === 'male' ? 'Pies' : 'Suka'], ['Kastrowany', dog!.neutered ? 'Tak' : 'Nie']]} />
+              <KV items={[['Rasa', dog!.breed], ['Data urodzenia', fmtDate(dog!.birthDate)], ['Umaszczenie', dog!.color], ['Waga', dog!.weightKg ? `${dog!.weightKg} kg` : '—'], ['Płeć', dog!.sex === 'male' ? 'Pies' : 'Suka'], [dog!.sex === 'female' ? 'Sterylizowana' : 'Kastrowany', dog!.neutered ? 'Tak' : 'Nie'], ...(dog!.sex === 'female' && !dog!.neutered && breedingUntil(dog!.birthDate) ? [['Krycie możliwe do', <span key="bu">{fmtDate(breedingUntil(dog!.birthDate))}{breedingUntil(dog!.birthDate)! < today() ? <span className="badge danger" style={{ marginLeft: 6 }}>termin minął</span> : ''}</span>] as [string, ReactNode]] : [])]} />
             </div>
           </div>
         </Card>

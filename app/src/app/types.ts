@@ -178,6 +178,7 @@ export interface Puppy {
   handoverDate?: string;
   character: string[];
   aboutText?: string;
+  dogId?: string; // gdy szczenię zostało w hodowli – profil psa utworzony z jego danych
 }
 
 export interface Weight {
