@@ -313,10 +313,10 @@ export const EXPENSE_CATEGORIES: Record<string, string[]> = {
   'Inne': ['Inne'],
 };
 export const SHOW_EXPENSE_TYPES = ['Zgłoszenia psów', 'Paliwo / dojazd', 'Nocleg', 'Wyżywienie na miejscu', 'Handler', 'Inne'];
-export const SHOW_RANKS = ['Wystawa Krajowa', 'Wystawa Międzynarodowa', 'Wystawa Klubowa', 'Wystawa Championów', 'Wystawa Europejska', 'Wystawa Światowa'];
+export const SHOW_RANKS = ['Wystawa Krajowa', 'Wystawa Międzynarodowa', 'Wystawa Klubowa', 'Wystawa Specjalistyczna', 'Wystawa Championów', 'Wystawa Europejska', 'Wystawa Światowa'];
 export const SHOW_CLASSES = ['Klasa baby', 'Klasa szczeniąt', 'Klasa młodzieży', 'Klasa pośrednia', 'Klasa otwarta', 'Klasa użytkowa', 'Klasa championów', 'Klasa weteranów'];
 export const SHOW_GRADES = ['Doskonała', 'Bardzo dobra', 'Dobra', 'Dostateczna', 'Wybitnie obiecujący', 'Obiecujący', 'Dyskwalifikacja'];
-export const SHOW_TITLES = ['BOB', 'BOS', 'BOG', 'BIS', 'Zwycięzca Młodzieży', 'Zwycięzca Rasy', 'Najlepszy Junior', 'Najlepsze Baby', 'Najlepsze Szczenię', 'Najlepsze Szczenię w Rasie', 'Najlepsze Szczenię w Grupie', 'Najlepsze Szczenię Wystawy', 'Najlepszy Weteran'];
+export const SHOW_TITLES = ['BOB', 'BOS', 'BOG', 'BIS', 'Zwycięzca Młodzieży', 'Zwycięzca Rasy', 'Najlepszy Junior', 'Najlepsze Młodsze Szczenię', 'Najlepsze Szczenię', 'Najlepsze Szczenię w Rasie', 'Najlepsze Szczenię w Grupie', 'Najlepsze Szczenię Wystawy', 'Zwycięzca Weteranów', 'Najlepszy Weteran'];
 export const SHOW_CERTS = ['CWC', 'Res. CWC', 'CACIB', 'Res. CACIB', 'CAJC', 'CAC', 'Res. CAC'];
 export const CHARACTER_TAGS = ['Spokojna dusza', 'Wulkan energii', 'Odkrywca', 'Śmiałek', 'Rozważny', 'Dusza towarzystwa', 'Pieszczoch', 'Indywidualista', 'Czuły', 'Lider', 'Psotnik', 'Smakosz', 'Przylepa', 'Bystrzak'];
 export const ACCUSTOMED_ITEMS = ['Dzieci', 'Psy', 'Koty', 'Kojec i transporter', 'Podróże autem', 'Chwile w samotności', 'Obroża i smycz', 'Szczotka i kąpiel', 'Odkurzacz i dźwięki domu'];

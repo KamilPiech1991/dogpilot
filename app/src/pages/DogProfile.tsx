@@ -13,6 +13,8 @@ import DogGallery from '../components/DogGallery';
 import { ShareComposer, type ShareDraft } from '../components/Social';
 import { Share2 } from 'lucide-react';
 import { ageText, fmtDate, fmtDateTime, fmtMoney, nowLocal, today, uid } from '../app/format';
+import ChampionshipPlanner from '../components/ChampionshipPlanner';
+import { cwcProblems, monthsBetween, suggestClass, classesAt } from '../app/championship';
 import { COUNTRIES, HEALTH_LABEL, SHOW_CERTS, SHOW_CLASSES, SHOW_GRADES, SHOW_RANKS, SHOW_TITLES, type Breeding, type Championship, type HealthKind, type HealthRecord, type Show, type StudMating, type Weight, type Heat } from '../app/types';
 import { pregnancyInfo } from '../app/pregnancy';
 
@@ -149,12 +151,13 @@ export default function DogProfile() {
     return (
       <div className="stack">
         <div className="grid stats-3"><Stat icon={<Trophy size={22} />} value={shows.length} label="Wystawy" /><Stat icon={<Award size={22} />} value={certs} label="Certyfikaty" /><Stat icon={<Medal size={22} />} value={titles} label="Tytuły" /></div>
+        <ChampionshipPlanner dog={dog!} />
         <Tabs value={sub} onChange={setSub} items={[{ key: 'shows', label: 'Wystawy' }, { key: 'champ', label: 'Championaty' }]} />
         {sub === 'shows' && (
           <>
             <div className="row between no-print">
               <div className="row" style={{ gap: 8 }}><select value={year} onChange={e => setYear(e.target.value)} style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border)' }}><option value="all">Rok: wszystkie</option>{years.map(y => <option key={y} value={y}>Rok: {y}</option>)}</select><Link to="/wystawy" className="btn secondary sm"><CalendarDays size={16} /> Kalendarz wystaw</Link></div>
-              <button className="btn" onClick={() => { if (!limits.canAddShow()) { toast(`Plan FREE: maks. ${FREE_LIMITS.shows} wystaw. Przejdź na PRO.`); return; } setEditShow({ id: uid(), dogId: dog!.id, country: 'Polska', city: '', rank: SHOW_RANKS[0], date: today(), dogClass: SHOW_CLASSES[4] }); }}><Plus size={18} /> Dodaj wystawę</button>
+              <button className="btn" onClick={() => { if (!limits.canAddShow()) { toast(`Plan FREE: maks. ${FREE_LIMITS.shows} wystaw. Przejdź na PRO.`); return; } setEditShow({ id: uid(), dogId: dog!.id, country: 'Polska', city: '', rank: SHOW_RANKS[0], date: today(), dogClass: dog!.birthDate ? suggestClass(monthsBetween(dog!.birthDate, today())) : SHOW_CLASSES[4] }); }}><Plus size={18} /> Dodaj wystawę</button>
             </div>
             {!limits.isPro && shows.length >= FREE_LIMITS.shows && <div className="card soft">Limit {FREE_LIMITS.shows} wystaw w planie FREE. <ProBadge /> znosi limit.</div>}
             {visible.length === 0 ? <Card><Empty>Brak wystaw.</Empty></Card> : visible.map(s => (
@@ -173,7 +176,7 @@ export default function DogProfile() {
           </>
         )}
         {shareShow && <ShareComposer draft={shareShow} onClose={() => setShareShow(null)} />}
-        {editShow && <ShowForm s={editShow} onClose={() => setEditShow(null)} onSave={s => { upsert('shows', s); setEditShow(null); toast('Zapisano'); }} />}
+        {editShow && <ShowForm s={editShow} birthDate={dog!.birthDate} onClose={() => setEditShow(null)} onSave={s => { upsert('shows', s); setEditShow(null); toast('Zapisano'); }} />}
         {editCh && <Modal title="Championat" onClose={() => setEditCh(null)} actions={<><button className="btn secondary" onClick={() => setEditCh(null)}>Anuluj</button><button className="btn" disabled={!editCh.title.trim()} onClick={() => { upsert('championships', { ...editCh, title: editCh.title.trim() }); setEditCh(null); toast('Zapisano'); }}>Zapisz</button></>}>
           <Field label="Kraj"><select value={editCh.country} onChange={e => setEditCh({ ...editCh, country: e.target.value })}>{COUNTRIES.map(c => <option key={c}>{c}</option>)}</select></Field>
           <Field label="Tytuł"><select value={CHAMP_TITLES.includes(editCh.title) ? editCh.title : 'Inny'} onChange={e => setEditCh({ ...editCh, title: e.target.value === 'Inny' ? '' : e.target.value })}>{[...CHAMP_TITLES, 'Inny'].map(c => <option key={c}>{c}</option>)}</select></Field>
@@ -355,11 +358,13 @@ function StudForm({ m, onClose, onSave }: { m: StudMating; onClose: () => void; 
 
 const CHAMP_TITLES = ['Champion', 'Champion Polski Szczeniąt', 'Champion Polski Młodzieży', 'Junior Champion', 'Interchampion', 'Veteran Champion', 'Grand Champion', 'Multi Champion', 'Zwycięzca Klubu'];
 
-function ShowForm({ s, onClose, onSave }: { s: Show; onClose: () => void; onSave: (s: Show) => void }) {
+function ShowForm({ s, birthDate, onClose, onSave }: { s: Show; birthDate?: string; onClose: () => void; onSave: (s: Show) => void }) {
   const [x, setX] = useState(s);
   const toggle = (key: 'titles' | 'certificates', v: string) => { const cur = (x[key] ?? '').split(',').map(t => t.trim()).filter(Boolean); setX({ ...x, [key]: (cur.includes(v) ? cur.filter(c => c !== v) : [...cur, v]).join(', ') }); };
   const has = (key: 'titles' | 'certificates', v: string) => (x[key] ?? '').split(',').map(t => t.trim()).includes(v);
   const [extra, setExtra] = useState('');
+  const ageM = birthDate && x.date ? monthsBetween(birthDate, x.date) : null;
+  const cwcIssues = has('certificates', 'CWC') ? cwcProblems(x, birthDate) : [];
   const own = (x.titles ?? '').split(',').map(t => t.trim()).filter(t => t && !SHOW_TITLES.includes(t)); // tytuły wpisane ręcznie
   const addOwn = () => { const t = extra.trim().replace(/,/g, ' '); if (!t) return; if (!has('titles', t)) toggle('titles', t); setExtra(''); };
   return (
@@ -379,7 +384,10 @@ function ShowForm({ s, onClose, onSave }: { s: Show; onClose: () => void; onSave
         <Field label="Lokata"><select value={x.place ?? ''} onChange={e => setX({ ...x, place: e.target.value })}><option value="">—</option>{['1', '2', '3', '4', 'bez lokaty'].map(c => <option key={c}>{c}</option>)}</select></Field>
         <Field label="Sędzia"><input value={x.judge ?? ''} onChange={e => setX({ ...x, judge: e.target.value })} /></Field>
       </div>
-      <Field label="Certyfikaty / wnioski"><div className="chips">{SHOW_CERTS.map(c => <button type="button" key={c} className={`chip ${has('certificates', c) ? 'on' : ''}`} aria-pressed={has('certificates', c)} onClick={() => toggle('certificates', c)}>{c}</button>)}</div></Field>
+      {ageM !== null && ageM >= 0 && <small className="muted" style={{ display: 'block', marginBottom: 10 }}>Wiek w dniu wystawy: {ageM} mies. · dostępne klasy: {classesAt(ageM).map(c => c.replace('Klasa ', '')).join(', ') || 'brak (od 4 mies.)'}</small>}
+      <Field label="Certyfikaty / wnioski"><div className="chips">{SHOW_CERTS.map(c => <button type="button" key={c} className={`chip ${has('certificates', c) ? 'on' : ''}`} aria-pressed={has('certificates', c)} onClick={() => toggle('certificates', c)}>{c}</button>)}</div>
+        {has('certificates', 'CWC') && !x.judge?.trim() && <small className="cp-warn">Wpisz sędziego – do Championa Polski potrzebne są CWC od 3 różnych sędziów.</small>}
+        {cwcIssues.length > 0 && <small className="cp-warn">CWC przyznaje się za: {cwcIssues.join(', ')}. Sprawdź dane z karty oceny.</small>}</Field>
       <Field label="Tytuły"><div className="chips">{[...SHOW_TITLES, ...own].map(c => <button type="button" key={c} className={`chip ${has('titles', c) ? 'on' : ''}`} aria-pressed={has('titles', c)} onClick={() => toggle('titles', c)}>{c}</button>)}</div>
         <div className="chip-add"><input value={extra} placeholder="Inny tytuł, np. Zwycięzca Polski" onChange={e => setExtra(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addOwn(); } }} /><button type="button" className="btn secondary sm" disabled={!extra.trim()} onClick={addOwn}><Plus size={14} /> Dodaj</button></div></Field>
       <Field label="Notatki"><textarea value={x.notes ?? ''} onChange={e => setX({ ...x, notes: e.target.value })} /></Field>
