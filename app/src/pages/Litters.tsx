@@ -1,11 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { Download, Printer, Table2 } from 'lucide-react';
 import { litterStats, littersCsv } from '../app/litters';
 import { PawPrint, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../app/store';
-import { Card, Empty, Field, Modal, confirmDel, DelBtn, Tabs, sexIcon } from '../components/ui';
+import { Card, Empty, Field, Modal, confirmDel, DelBtn, Tabs, sexIcon, SireChips } from '../components/ui';
+import { knownSires } from '../app/sires';
 import { ArtHeader } from '../components/ui';
 import { PawPrint as ArtIcon } from 'lucide-react';
 import { fmtDate, today, uid } from '../app/format';
@@ -16,6 +17,21 @@ export function LitterForm({ initial, onClose, onSave }: { initial?: Litter; onC
   const [l, setL] = useState<Litter>(initial ?? { id: uid(), name: '', motherName: '', fatherName: '', birthDate: today(), notes: [], checklist: {}, pack: { accustomed: [] }, birthDiary: [], createdAt: today() });
   const females = state.dogs.filter(d => d.sex === 'female'), males = state.dogs.filter(d => d.sex === 'male');
   const breedings = state.breedings.filter(b => b.femaleId === l.motherId);
+  const sires = useMemo(() => knownSires(state), [state]);
+  const pickSire = (s: { name: string; id?: string }) => setL(x => ({ ...x, fatherName: s.name, fatherId: s.id && males.some(m => m.id === s.id) ? s.id : undefined }));
+  /** Po wyborze matki podpowiedz ojca z jej ostatniego skojarzenia (gdy ojciec jeszcze pusty). */
+  const pickMother = (id: string) => {
+    const d = females.find(f => f.id === id);
+    setL(x => {
+      const n = { ...x, motherId: d?.id, motherName: d ? d.pedigreeName : x.motherName };
+      if (d && !x.fatherName.trim()) {
+        const b = state.breedings.filter(b => b.femaleId === d.id).sort((p, q) => (q.matings[0]?.date ?? '').localeCompare(p.matings[0]?.date ?? ''))[0];
+        const own = b?.maleId ? males.find(m => m.id === b.maleId) : undefined;
+        if (b) Object.assign(n, { fatherId: own?.id, fatherName: own ? own.pedigreeName : b.maleName, breedingId: b.id });
+      }
+      return n;
+    });
+  };
   return (
     <Modal title={initial ? 'Edytuj miot' : 'Nowy miot'} onClose={onClose} actions={<><button className="btn secondary" onClick={onClose}>Anuluj</button><button className="btn" disabled={!l.name.trim() || !l.motherName.trim() || !l.birthDate} onClick={() => onSave(l)}>Zapisz</button></>}>
       <div className="form-grid">
@@ -23,10 +39,10 @@ export function LitterForm({ initial, onClose, onSave }: { initial?: Litter; onC
         <Field label="Data urodzenia *"><input type="date" value={l.birthDate} onChange={e => setL({ ...l, birthDate: e.target.value })} /></Field>
         <Field label="Litera miotu"><input value={l.letter ?? ''} onChange={e => setL({ ...l, letter: e.target.value.toUpperCase().slice(0, 2) })} placeholder="np. D" /></Field>
         <Field label="Rasa"><input value={l.breed ?? ''} onChange={e => setL({ ...l, breed: e.target.value })} placeholder="domyślnie rasa matki" /></Field>
-        <Field label="Matka (z moich suk)"><select value={l.motherId ?? ''} onChange={e => { const d = females.find(f => f.id === e.target.value); setL({ ...l, motherId: d?.id, motherName: d ? d.pedigreeName : l.motherName }); }}><option value="">— wpisz ręcznie —</option>{females.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></Field>
+        <Field label="Matka (z moich suk)"><select value={l.motherId ?? ''} onChange={e => pickMother(e.target.value)}><option value="">— wpisz ręcznie —</option>{females.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></Field>
         <Field label="Matka (nazwa) *"><input value={l.motherName} onChange={e => setL({ ...l, motherName: e.target.value })} /></Field>
         <Field label="Ojciec (z moich psów)"><select value={l.fatherId ?? ''} onChange={e => { const d = males.find(f => f.id === e.target.value); setL({ ...l, fatherId: d?.id, fatherName: d ? d.pedigreeName : l.fatherName }); }}><option value="">— wpisz ręcznie —</option>{males.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></Field>
-        <Field label="Ojciec (nazwa)"><input value={l.fatherName} onChange={e => setL({ ...l, fatherName: e.target.value })} /></Field>
+        <Field label="Ojciec (nazwa)"><input value={l.fatherName} list="sire-list" autoComplete="off" onChange={e => { const v = e.target.value; const s = sires.find(x => x.name.toLowerCase() === v.trim().toLowerCase()); setL({ ...l, fatherName: v, fatherId: s?.id && males.some(m => m.id === s.id) ? s.id : (l.fatherId && males.find(m => m.id === l.fatherId)?.pedigreeName === v ? l.fatherId : undefined) }); }} /><datalist id="sire-list">{sires.map(s => <option key={s.name} value={s.name} />)}</datalist><SireChips sires={sires} value={l.fatherName} onPick={pickSire} /></Field>
         <Field label="Nr zgłoszenia / rejestracji miotu"><input value={l.regNo ?? ''} onChange={e => setL({ ...l, regNo: e.target.value })} /></Field>
         <Field label="Data przeglądu miotu"><input type="date" value={l.reviewDate ?? ''} onChange={e => setL({ ...l, reviewDate: e.target.value || undefined })} /></Field>
         {breedings.length > 0 && <Field label="Powiązane skojarzenie"><select value={l.breedingId ?? ''} onChange={e => setL({ ...l, breedingId: e.target.value || undefined })}><option value="">—</option>{breedings.map(b => <option key={b.id} value={b.id}>{b.maleName} – {fmtDate(b.matings[0]?.date)}</option>)}</select></Field>}

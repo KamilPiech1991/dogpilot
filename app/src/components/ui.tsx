@@ -115,3 +115,11 @@ export function Wordmark({ height = 26, light }: { height?: number; light?: bool
   if (light) return <span className="wordmark"><img src={`${base}brand/wordmark-white.png`} alt={APP_NAME} style={{ height }} /></span>;
   return <span className="wordmark"><img className="wm-light" src={`${base}brand/wordmark.png`} alt={APP_NAME} style={{ height }} /><img className="wm-dark" src={`${base}brand/wordmark-white.png`} alt="" style={{ height }} /></span>;
 }
+
+/** Szybkie podpowiedzi ostatnio wpisanych ojców / reproduktorów. */
+export function SireChips({ sires, value, onPick }: { sires: { name: string; id?: string }[]; value?: string; onPick: (s: { name: string; id?: string }) => void }) {
+  const v = (value ?? '').trim().toLowerCase();
+  const list = sires.filter(s => s.name.toLowerCase() !== v && (!v || s.name.toLowerCase().includes(v))).slice(0, 6);
+  if (!list.length) return null;
+  return <div className="sire-chips"><small className="muted">Wcześniej wpisani:</small>{list.map(s => <button type="button" key={s.name} className="chip" onClick={() => onPick(s)}>{s.name}</button>)}</div>;
+}

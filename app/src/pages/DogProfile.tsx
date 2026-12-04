@@ -6,7 +6,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { FREE_LIMITS } from '../app/types';
 import { useStore } from '../app/store';
-import { Card, Empty, Field, KV, Modal, ProBadge, Stat, Tabs, confirmDel, EditBtn, DelBtn } from '../components/ui';
+import { Card, Empty, Field, KV, Modal, ProBadge, Stat, Tabs, confirmDel, EditBtn, DelBtn, SireChips } from '../components/ui';
+import { knownSires } from '../app/sires';
 import { ArtHeader } from '../components/ui';
 import DogForm from '../components/DogForm';
 import DogGallery from '../components/DogGallery';
@@ -339,6 +340,7 @@ function BreedingForm({ b, onClose, onSave }: { b: Breeding; onClose: () => void
   const { state } = useStore();
   const [x, setX] = useState(b);
   const males = state.dogs.filter(d => d.sex === 'male');
+  const sires = useMemo(() => knownSires(state), [state]);
   const listEditor = (label: string, key: 'usg' | 'progesterone' | 'rtg', placeholder: string) => (
     <Card title={label} className="soft" right={<button className="btn sm secondary" onClick={() => setX({ ...x, [key]: [...x[key], { date: today(), value: '' }] })}>+ Dodaj</button>}>
       {x[key].length === 0 && <div className="muted">Brak wpisów.</div>}
@@ -349,7 +351,7 @@ function BreedingForm({ b, onClose, onSave }: { b: Breeding; onClose: () => void
     <Modal title="Plan krycia" onClose={onClose} wide actions={<><button className="btn secondary" onClick={onClose}>Anuluj</button><button className="btn" disabled={!x.maleName.trim() || x.matings.length === 0} onClick={() => onSave(x)}>Zapisz</button></>}>
       <div className="form-grid">
         <Field label="Reproduktor z moich psów"><select value={x.maleId ?? ''} onChange={e => { const m = males.find(d => d.id === e.target.value); setX({ ...x, maleId: m?.id, maleName: m ? `${m.name} (${m.pedigreeName})` : x.maleName }); }}><option value="">— inny / zewnętrzny —</option>{males.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
-        <Field label="Reproduktor (nazwa) *"><input value={x.maleName} onChange={e => setX({ ...x, maleName: e.target.value })} /></Field>
+        <Field label="Reproduktor (nazwa) *"><input value={x.maleName} list="sire-list-b" autoComplete="off" onChange={e => setX({ ...x, maleName: e.target.value })} /><datalist id="sire-list-b">{sires.map(s => <option key={s.name} value={s.name} />)}</datalist><SireChips sires={sires} value={x.maleName} onPick={s => { const m = s.id ? males.find(d => d.id === s.id) : undefined; setX({ ...x, maleId: m?.id, maleName: m ? `${m.name} (${m.pedigreeName})` : s.name }); }} /></Field>
         <Field label="Hodowla reproduktora"><input value={x.maleKennel ?? ''} onChange={e => setX({ ...x, maleKennel: e.target.value })} /></Field>
         <Field label="Data rozpoczęcia cieczki"><input type="date" value={x.heatStartDate ?? ''} onChange={e => setX({ ...x, heatStartDate: e.target.value || undefined })} /></Field>
       </div>

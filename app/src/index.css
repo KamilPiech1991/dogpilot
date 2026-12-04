@@ -701,3 +701,5 @@ input::-webkit-datetime-edit { padding: 0; }
 .cp-tip { display: block; margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: var(--warn-soft); color: var(--text); }
 .cp-done { margin-top: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-weight: 700; color: var(--primary-600); font-size: 13px; }
 .cp-warn { display: block; margin-top: 6px; color: var(--warn); font-weight: 700; }
+.sire-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.sire-chips .chip { font-size: 13px; padding: 5px 10px; }
