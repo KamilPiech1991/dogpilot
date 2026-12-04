@@ -74,6 +74,7 @@ export default function Layout() {
         <div className="muted" style={{ padding: 10, display: 'flex', gap: 10, alignItems: 'center' }}>
           {state.profile.logo && <img className="kennel-logo" src={state.profile.logo} alt="" />}
           <div><div><b>{state.profile.kennelName || state.profile.breederName}</b></div>
+          {breeder && state.profile.vetNo && <div>WNI: {state.profile.vetNo}</div>}
           <div>Tryb: {breeder ? 'hodowla' : 'mój pies'} · Plan: {state.profile.plan.toUpperCase()}</div></div>
         </div>
       </aside>

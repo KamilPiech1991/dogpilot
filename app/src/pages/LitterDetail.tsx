@@ -62,7 +62,7 @@ export default function LitterDetail() {
     const m = pups.filter(x => x.sex === 'male').length, f = pups.length - m;
     const breed = litterStats(state, litter).breed;
     setShare({ kind: 'Ogłoszenie miotu', title: litter.name, photo: pups.find(x => x.photo)?.photo ?? state.dogs.find(d => d.id === litter.motherId)?.photo, hashtags: ['szczeniaki', (breed || 'psy').toLowerCase().replace(/[^a-ząćęłńóśźż]/g, ''), 'hodowla', 'zkwp', 'fci', 'szczeniakidosprzedania', 'dogpilot'].filter(Boolean),
-      text: `🐾 ${litter.name} w hodowli ${state.profile.kennelName || ''} jest już na świecie!\n\nUrodzone ${fmtDate(litter.birthDate)}${breed ? ` · ${breed}` : ''}\nMama: ${litter.motherName}${litter.fatherName ? ` · Tata: ${litter.fatherName}` : ''}\n${pups.length ? `${pups.length} szczeniąt (${m} ♂, ${f} ♀)${free.length ? `, ${free.length} szuka domu` : ''}.` : ''}\n\nRodowody ZKwP/FCI, szczepienia i karta przekazania z historią zdrowia w aplikacji. Zapraszamy do kontaktu!` });
+      text: `🐾 ${litter.name} w hodowli ${state.profile.kennelName || ''} jest już na świecie!\n\nUrodzone ${fmtDate(litter.birthDate)}${breed ? ` · ${breed}` : ''}\nMama: ${litter.motherName}${litter.fatherName ? ` · Tata: ${litter.fatherName}` : ''}\n${pups.length ? `${pups.length} szczeniąt (${m} ♂, ${f} ♀)${free.length ? `, ${free.length} szuka domu` : ''}.` : ''}\n\nRodowody ZKwP/FCI, szczepienia i karta przekazania z historią zdrowia w aplikacji. Zapraszamy do kontaktu!${state.profile.vetNo ? `\n\nWeterynaryjny numer identyfikacyjny (WNI): ${state.profile.vetNo}` : ''}` });
   };
 
   return (
@@ -91,7 +91,7 @@ export default function LitterDetail() {
           </div>
           <Card title="Hodowla i postęp odchowu" icon={<Home size={18} />}>
             <div className="grid cols-2 stack-m">
-              <KV items={[['Hodowla', state.profile.kennelName || undefined], ['Nr hodowli', state.profile.kennelNo], ['Hodowca', state.profile.breederName || undefined]]} />
+              <KV items={[['Hodowla', state.profile.kennelName || undefined], ['Nr hodowli', state.profile.kennelNo], ['WNI (nr weterynaryjny)', state.profile.vetNo], ['Hodowca', state.profile.breederName || undefined]]} />
               <KV items={[['Plan odchowu', `${s.careDone} z ${s.careTotal} etapów (${s.carePct}%)`], ['Notatki', litter.notes.length], ['Pakiet na nowy dom', litter.pack.foodName || litter.pack.firstDays ? 'uzupełniony' : 'do uzupełnienia']]} />
             </div>
             <div className="row no-print" style={{ marginTop: 12, gap: 6 }}>

@@ -258,6 +258,7 @@ export interface Profile {
   plan: Plan;
   kennelName: string;
   kennelNo?: string;
+  vetNo?: string; // weterynaryjny numer identyfikacyjny (WNI) nadany przez powiatowego lekarza weterynarii
   breederName: string;
   email?: string;
   onboarded: boolean;

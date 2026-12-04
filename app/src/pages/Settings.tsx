@@ -25,7 +25,7 @@ export default function Settings() {
   const [params, setParams] = useSearchParams();
   const sec = (params.get('sekcja') as Section) || 'profil';
   const setSec = (s: Section) => setParams(s === 'profil' ? {} : { sekcja: s }, { replace: true });
-  const [form, setForm] = useState({ breederName: p.breederName, kennelName: p.kennelName, kennelNo: p.kennelNo ?? '', email: p.email ?? '' });
+  const [form, setForm] = useState({ breederName: p.breederName, kennelName: p.kennelName, kennelNo: p.kennelNo ?? '', vetNo: p.vetNo ?? '', email: p.email ?? '' });
   const [invite, setInvite] = useState<Member | null>(null);
   const [connectFor, setConnectFor] = useState<Network | null>(null);
   const [composer, setComposer] = useState(false);
@@ -86,9 +86,10 @@ export default function Settings() {
             {p.module === 'breeder' && <>
               <Field label="Nazwa hodowli"><input value={form.kennelName} onChange={e => setForm({ ...form, kennelName: e.target.value })} /></Field>
               <Field label="Numer hodowli"><input value={form.kennelNo} onChange={e => setForm({ ...form, kennelNo: e.target.value })} /></Field>
+              <Field label="Weterynaryjny numer identyfikacyjny (WNI)"><input value={form.vetNo} placeholder="np. 02641201" inputMode="numeric" onChange={e => setForm({ ...form, vetNo: e.target.value })} /><small className="muted">Nadaje go powiatowy lekarz weterynarii. Wymagany m.in. w ogłoszeniach sprzedaży szczeniąt (np. OLX) – pokażemy go w ogłoszeniach, umowach i raportach.</small></Field>
             </>}
           </div>
-          <button className="btn" onClick={() => { setProfile(form); toast('Zapisano profil'); }}>Zapisz</button>
+          <button className="btn" onClick={() => { setProfile({ ...form, vetNo: form.vetNo.trim() || undefined }); toast('Zapisano profil'); }}>Zapisz</button>
         </Card>
 
         {p.module === 'breeder' && (
