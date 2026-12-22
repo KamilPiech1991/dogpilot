@@ -45,6 +45,7 @@ export const RULES: Rule[] = [
   [/^(\d+) w planie$/, m => `${m[1]} planned`],
   [/^(\d+) jeszcze przed nami$/, m => `${m[1]} still ahead`],
   [/^(\d+) wystaw w roku$/, m => `${m[1]} shows this year`],
+  [/^(\d+) wystaw w (\d{4})$/, m => `${m[1]} shows in ${m[2]}`],
   [/^(\d+) przekazan[eyi]$/, m => `${m[1]} handed over`],
   [/^(\d+) z (\d+)$/, m => `${m[1]} of ${m[2]}`],
   [/^(\d+) z (\d+) etapów \((\d+)%\)$/, m => `${m[1]} of ${m[2]} steps (${m[3]}%)`],

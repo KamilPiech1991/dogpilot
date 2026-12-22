@@ -29,10 +29,10 @@ export const SHOW_CALENDAR_SOURCE = {
   year: 2026,
 };
 
-type Row = [number, number, number, string, string, string, string, string, string, string, ShowKind, number, number];
+export type ShowRow = [number, number, number, string, string, string, string, string, string, string, ShowKind, number, number];
 
 // miesiąc, dzień od, dzień do, miejscowość, oddział ZKwP, ranga i rodzaj, dopisek, strona oddziału, województwo, uwaga, typ, myśliwska, odwołana
-const ROWS: Row[] = [
+const ROWS: ShowRow[] = [
   [1, 10, 10, "Gdańsk", "Gdynia", "krajowa psów myśliwskich", "", "", "pomorskie", "", "krajowa", 1, 0],
   [1, 10, 10, "Gdynia", "", "międzynarodowa - CACIB", "DUO CACIB", "", "pomorskie", "", "cacib", 0, 0],
   [1, 11, 11, "Gdynia", "", "międzynarodowa - CACIB", "DUO CACIB", "", "pomorskie", "", "cacib", 0, 0],
@@ -210,11 +210,12 @@ const ROWS: Row[] = [
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-export const SHOWS_2026: ShowEvent[] = ROWS.map(([m, d1, d2, city, branch, kindLabel, extra, link, region, note, kind, hunting, cancelled], i) => ({
-  id: `zkwp-2026-${pad(m)}-${pad(d1)}-${i}`,
-  dateFrom: `2026-${pad(m)}-${pad(d1)}`,
-  dateTo: `2026-${pad(m)}-${pad(d2)}`,
+export const buildShows = (year: number, rows: ShowRow[]): ShowEvent[] => rows.map(([m, d1, d2, city, branch, kindLabel, extra, link, region, note, kind, hunting, cancelled], i) => ({
+  id: `zkwp-${year}-${pad(m)}-${pad(d1)}-${i}`,
+  dateFrom: `${year}-${pad(m)}-${pad(d1)}`,
+  dateTo: `${year}-${pad(m)}-${pad(d2)}`,
   city, branch, kind, kindLabel, extra, link, region, note,
   hunting: !!hunting, cancelled: !!cancelled,
 }));
 
+export const SHOWS_2026: ShowEvent[] = buildShows(2026, ROWS);

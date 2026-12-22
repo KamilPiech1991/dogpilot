@@ -5,7 +5,7 @@ import { logout, authReady, currentUser } from '../app/auth';
 import { useStore } from '../app/store';
 import { addDays, daysBetween, fmtDate, fmtMoney, today } from '../app/format';
 import { heatStats } from '../app/heat';
-import { SHOWS_2026 } from '../app/shows2026';
+import { SHOWS } from '../app/shows';
 import { collectNotifications, notifySettings } from '../app/notifications';
 
 const TAGLINES = ['Co dziś w hodowli?', 'Wszystkie ogony policzone?', 'Miski pełne, plan gotowy?', 'Dobry dzień na spacer i ważenie.', 'Łapy w górę, zaczynamy!'];
@@ -144,7 +144,7 @@ export default function Dashboard() {
             <span className="cta">Moje suki <ArrowRight size={16} /></span>
           </div>))}
 
-        {(() => { const plannedIds = state.profile.plannedShows ?? []; const mine = SHOWS_2026.find(s => plannedIds.includes(s.id) && s.dateTo >= t); const next = mine ?? SHOWS_2026.find(s => s.dateTo >= t && !s.cancelled); if (!next) return null; const left = daysBetween(t, next.dateFrom); return (
+        {(() => { const plannedIds = state.profile.plannedShows ?? []; const mine = SHOWS.find(s => plannedIds.includes(s.id) && s.dateTo >= t); const next = mine ?? SHOWS.find(s => s.dateTo >= t && !s.cancelled); if (!next) return null; const left = daysBetween(t, next.dateFrom); return (
           <div className="fc sun" onClick={() => nav(mine ? '/wystawy?view=mine' : '/wystawy')}>
             <CalendarDays className="art" size={190} />
             <div className="kicker">{mine ? 'Twój najbliższy start' : 'Najbliższa wystawa ZKwP'}</div>

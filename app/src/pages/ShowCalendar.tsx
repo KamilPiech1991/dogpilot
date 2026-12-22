@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Trophy, Star, BellPlus, BellRing, ExternalLink, Search, MapPin, Info, CalendarDays, X } from 'lucide-react';
 import { useStore } from '../app/store';
-import { SHOWS_2026, SHOW_CALENDAR_SOURCE, type ShowEvent, type ShowKind } from '../app/shows2026';
+import { SHOWS, SHOW_SOURCES, SHOW_YEARS, type ShowEvent, type ShowKind, type ShowYear } from '../app/shows';
 import { ArtHeader, Empty, Tabs } from '../components/ui';
 import { fmtDate, today, uid } from '../app/format';
 
@@ -20,7 +20,7 @@ const KINDS: { key: KindFilter; label: string }[] = [
   { key: 'specjalistyczna', label: 'Specjalistyczne' },
   { key: 'hunting', label: 'Psy myśliwskie' },
 ];
-const REGIONS = [...new Set(SHOWS_2026.map(s => s.region).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pl'));
+const REGIONS = [...new Set(SHOWS.map(s => s.region).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pl'));
 const ENTRY_URL = 'https://www.wystawy.net';
 
 const dayMs = 86400000;
@@ -45,19 +45,25 @@ export default function ShowCalendar() {
   const t = today();
   const planned = state.profile.plannedShows ?? [];
   const view = (params.get('view') as View) || 'upcoming';
+  // domyślnie pierwszy rok, w którym są jeszcze wystawy przed nami
+  const defaultYear = SHOW_YEARS.find(y => SHOWS.some(s => s.dateFrom.startsWith(String(y)) && s.dateTo >= t)) ?? SHOW_YEARS[SHOW_YEARS.length - 1];
+  const yParam = Number(params.get('rok')) as ShowYear;
+  const year: ShowYear = SHOW_YEARS.includes(yParam) ? yParam : defaultYear;
+  const source = SHOW_SOURCES[year];
+  const yearShows = useMemo(() => SHOWS.filter(s => s.dateFrom.startsWith(String(year))), [year]);
   const [kind, setKind] = useState<KindFilter>('all');
   const [region, setRegion] = useState('');
   const [q, setQ] = useState('');
   const [month, setMonth] = useState<number | null>(null);
 
   const reminderFor = (s: ShowEvent) => state.reminders.find(r => r.notes?.includes(s.id));
-  const nextShow = SHOWS_2026.find(s => s.dateTo >= t && !s.cancelled);
-  const nextPlanned = SHOWS_2026.find(s => planned.includes(s.id) && s.dateTo >= t);
-  const upcomingCount = SHOWS_2026.filter(s => s.dateTo >= t && !s.cancelled).length;
+  const nextShow = SHOWS.find(s => s.dateTo >= t && !s.cancelled);
+  const nextPlanned = SHOWS.find(s => planned.includes(s.id) && s.dateTo >= t);
+  const upcomingCount = yearShows.filter(s => s.dateTo >= t && !s.cancelled).length;
 
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return SHOWS_2026.filter(s => {
+    return yearShows.filter(s => {
       if (view === 'upcoming' && s.dateTo < t) return false;
       if (view === 'mine' && !planned.includes(s.id)) return false;
       if (kind === 'hunting' ? !s.hunting : kind !== 'all' && s.kind !== kind) return false;
@@ -66,12 +72,12 @@ export default function ShowCalendar() {
       if (needle && !`${s.city} ${s.branch} ${s.kindLabel} ${s.extra} ${s.region}`.toLowerCase().includes(needle)) return false;
       return true;
     });
-  }, [view, kind, region, month, q, t, planned]);
+  }, [yearShows, view, kind, region, month, q, t, planned]);
 
   // liczba wystaw w miesiącach dla paska miesięcy (bez filtra miesiąca)
   const perMonth = useMemo(() => {
     const c = Array(12).fill(0) as number[];
-    SHOWS_2026.forEach(s => {
+    yearShows.forEach(s => {
       if (view === 'upcoming' && s.dateTo < t) return;
       if (view === 'mine' && !planned.includes(s.id)) return;
       if (kind === 'hunting' ? !s.hunting : kind !== 'all' && s.kind !== kind) return;
@@ -79,7 +85,7 @@ export default function ShowCalendar() {
       c[Number(s.dateFrom.slice(5, 7)) - 1]++;
     });
     return c;
-  }, [view, kind, region, t, planned]);
+  }, [yearShows, view, kind, region, t, planned]);
   const maxMonth = Math.max(1, ...perMonth);
 
   const groups = useMemo(() => {
@@ -101,15 +107,17 @@ export default function ShowCalendar() {
     toast(`Przypomnienie na ${fmtDate(date)} dodane`);
   };
 
-  const setView = (v: View) => { setMonth(null); setParams(v === 'upcoming' ? {} : { view: v }); };
+  const go = (v: View, y: ShowYear) => { setMonth(null); const p: Record<string, string> = {}; if (v !== 'upcoming') p.view = v; if (y !== defaultYear) p.rok = String(y); setParams(p); };
+  const setView = (v: View) => go(v, year);
+  const yearCount = (y: ShowYear) => SHOWS.filter(s => s.dateFrom.startsWith(String(y)) && (view !== 'upcoming' || s.dateTo >= t) && (view !== 'mine' || planned.includes(s.id))).length;
   const filtersOn = kind !== 'all' || region || q || month;
 
   return (
     <div className="stack show-cal">
-      <ArtHeader compact tone="sun" icon={<Trophy size={24} />} title={`Kalendarz wystaw ${SHOW_CALENDAR_SOURCE.year}`} sub="Terminarz wystaw psów rasowych ZKwP w całej Polsce"
+      <ArtHeader compact tone="sun" icon={<Trophy size={24} />} title={`Kalendarz wystaw ${year}`} sub="Terminarz wystaw psów rasowych ZKwP w całej Polsce"
         actions={<a className="btn" href={ENTRY_URL} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} /> wystawy.net</a>}>
         <div className="hero-chips">
-          <span className="badge">{`${SHOWS_2026.length} wystaw w roku`}</span>
+          <span className="badge">{`${yearShows.length} wystaw w ${year}`}</span>
           <span className="badge">{upcomingCount} jeszcze przed nami</span>
           {nextShow && <span className="badge">najbliższa: {nextShow.city}, {fmtDate(nextShow.dateFrom)}</span>}
           <span className="badge"><Star size={12} /> {planned.length} w planie</span>
@@ -128,7 +136,11 @@ export default function ShowCalendar() {
         </div>
       )}
 
-      <Tabs value={view} onChange={setView} items={[{ key: 'upcoming', label: 'Nadchodzące' }, { key: 'year', label: `Cały rok ${SHOW_CALENDAR_SOURCE.year}` }, { key: 'mine', label: `Moje plany (${planned.length})` }]} />
+      <Tabs value={view} onChange={setView} items={[{ key: 'upcoming', label: 'Nadchodzące' }, { key: 'year', label: `Cały rok ${year}` }, { key: 'mine', label: `Moje plany (${planned.length})` }]} />
+
+      <div className="chips-row no-print year-switch" role="group" aria-label="Rok">
+        {SHOW_YEARS.map(y => <button key={y} className={`chip ${year === y ? 'on' : ''}`} aria-pressed={year === y} onClick={() => go(view, y)}>{y} <span className="muted">{yearCount(y)}</span></button>)}
+      </div>
 
       <div className="month-strip no-print" role="group" aria-label="Miesiące">
         {perMonth.map((n, i) => (
@@ -199,7 +211,7 @@ export default function ShowCalendar() {
       ))}
 
       <p className="muted" style={{ fontSize: 12, lineHeight: 1.5 }}>
-        Źródło: terminarz {SHOW_CALENDAR_SOURCE.name} (<a href={SHOW_CALENDAR_SOURCE.url} target="_blank" rel="noopener noreferrer">zkwp.pl</a>){`, stan na ${fmtDate(SHOW_CALENDAR_SOURCE.fetchedAt)}. W prototypie lista jest zapisana w aplikacji; w wersji z serwerem będzie odświeżana codziennie. Terminy zgłoszeń, sędziów i opłat podaje organizator i system wystawy.net. Województwo ustaliliśmy na podstawie miejscowości lub oddziału.`}
+        Źródło: terminarz {source.name} {year} (<a href={source.url} target="_blank" rel="noopener noreferrer">zkwp.pl</a>){`, stan na ${fmtDate(source.fetchedAt)}. W prototypie lista jest zapisana w aplikacji; w wersji z serwerem będzie odświeżana codziennie. Terminy zgłoszeń, sędziów i opłat podaje organizator i system wystawy.net. Województwo ustaliliśmy na podstawie miejscowości lub oddziału.`}
       </p>
     </div>
   );

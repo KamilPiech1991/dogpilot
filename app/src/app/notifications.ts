@@ -3,7 +3,7 @@ import { DEFAULT_NOTIFY, HEALTH_LABEL } from './types';
 import { addDays, daysBetween, fmtDate } from './format';
 import { heatStats } from './heat';
 import { pregnancyInfo } from './pregnancy';
-import { SHOWS_2026 } from './shows2026';
+import { SHOWS } from './shows';
 
 export interface NotifItem { id: string; kind: NotifKind; date: string; title: string; sub: string; to: string; overdue: boolean; reminderId?: string }
 
@@ -56,7 +56,7 @@ export function collectNotifications(state: AppState, t: string, opts: { all?: b
 
   // wystawy zaplanowane w kalendarzu
   (state.profile.plannedShows ?? []).forEach(id => {
-    const s = SHOWS_2026.find(x => x.id === id);
+    const s = SHOWS.find(x => x.id === id);
     if (!s || s.dateTo < t || s.cancelled) return;
     out.push({ id: `show-${id}`, kind: 'show', date: s.dateFrom, title: `Wystawa: ${s.city}`, sub: s.kindLabel, to: '/wystawy?view=mine', overdue: false });
   });
