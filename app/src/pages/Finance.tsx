@@ -3,6 +3,7 @@ import { Plus, Receipt, Trophy, History, TrendingUp, Wallet } from 'lucide-react
 import { Link, useSearchParams } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LabelList } from 'recharts';
 import { useStore } from '../app/store';
+import { SHOWS, SHOW_YEARS, calendarShow, defaultShowYear, type ShowEvent } from '../app/shows';
 import { Card, Empty, Field, Modal, ProBadge, Tabs, confirmDel, EditBtn, DelBtn } from '../components/ui';
 import { ArtHeader } from '../components/ui';
 import { Wallet as ArtIcon } from 'lucide-react';
@@ -99,9 +100,9 @@ export default function Finance() {
           <button className="btn sm secondary" onClick={() => setEdit(newExpense('show'))}>+ Koszt wystawy</button>
         </div>
         <Card title="Koszty wystaw">
-          {showGroups.length === 0 ? <Empty>Brak wydatków wystawowych.</Empty> : showGroups.map(([k, arr]) => { const show = state.shows.find(s => s.id === k); const o = open[k] ?? !!showId; return (
+          {showGroups.length === 0 ? <Empty>Brak wydatków wystawowych.</Empty> : showGroups.map(([k, arr]) => { const show = state.shows.find(s => s.id === k); const cal = calendarShow(k); const o = open[k] ?? !!showId; return (
             <div key={k} className="card soft" style={{ marginBottom: 8 }}>
-              <div className="row between" style={{ cursor: 'pointer' }} onClick={() => tog(k)}><div><b style={{ color: 'var(--primary-600)' }}>{show ? `${show.country} • ${show.city}` : 'Wystawa (bez przypisania)'}</b><div className="muted" style={{ fontSize: 12 }}>{fmtDate(arr[0].date)} • Suma: {fmtMoney(sum(arr))} • Pozycji: {arr.length}{dogName(arr[0].dogId) ? ` • ${dogName(arr[0].dogId)}` : ''}</div></div><span>{o ? '▲' : '▼'}</span></div>
+              <div className="row between" style={{ cursor: 'pointer' }} onClick={() => tog(k)}><div><b style={{ color: 'var(--primary-600)' }}>{show ? `${show.country} • ${show.city}` : cal ? `Polska • ${cal.city} (${fmtDate(cal.dateFrom)})` : 'Wystawa (bez przypisania)'}</b><div className="muted" style={{ fontSize: 12 }}>{fmtDate(arr[0].date)} • Suma: {fmtMoney(sum(arr))} • Pozycji: {arr.length}{dogName(arr[0].dogId) ? ` • ${dogName(arr[0].dogId)}` : ''}</div></div><span>{o ? '▲' : '▼'}</span></div>
               {o && <div className="list" style={{ marginTop: 8 }}>{arr.map(e => <div key={e.id} className="list-item"><div className="title" style={{ color: 'var(--primary-600)' }}>{e.type}{e.description ? <small className="muted"> · {e.description}</small> : ''}</div><div className="row"><b>{fmtMoney(e.amount)}</b><EditBtn onClick={() => setEdit(e)} /><DelBtn onClick={() => confirmDel() && remove('expenses', e.id)} /></div></div>)}</div>}
             </div>); })}
         </Card>
@@ -168,13 +169,30 @@ function ExpenseForm({ e, onClose, onSave }: { e: Expense; onClose: () => void; 
   const { state } = useStore();
   const [x, setX] = useState(e);
   const cats = Object.keys(EXPENSE_CATEGORIES);
+  const t = today();
+  const pickedDate = state.shows.find(s => s.id === x.showId)?.date ?? calendarShow(x.showId)?.dateFrom;
+  const [showYear, setShowYear] = useState(pickedDate?.slice(0, 4) || String(defaultShowYear(t)));
+  const showYears = [...new Set([...SHOW_YEARS.map(String), ...state.shows.map(s => s.date.slice(0, 4)), showYear])].filter(Boolean).sort().reverse();
+  const planned = state.profile.plannedShows ?? [];
+  const dogShows = state.shows.filter(s => s.date.startsWith(showYear)).sort((a, b) => a.date.localeCompare(b.date));
+  const calShows = SHOWS.filter(s => s.dateFrom.startsWith(showYear) && (!s.cancelled || s.id === x.showId));
+  const calPlanned = calShows.filter(s => planned.includes(s.id));
+  const calMonths = MONTHS_SHORT.map((m, i) => ({ m, items: calShows.filter(s => !planned.includes(s.id) && Number(s.dateFrom.slice(5, 7)) === i + 1) })).filter(g => g.items.length);
+  const calOption = (s: ShowEvent) => <option key={s.id} value={s.id}>{fmtDate(s.dateFrom)} – {s.city}, {s.kindLabel}</option>;
+  // opłatę za przyszłą wystawę zapisujemy z datą płatności, a nie z datą wystawy
+  const pickShow = (id: string) => { const s = state.shows.find(sh => sh.id === id); const d = s?.date ?? calendarShow(id)?.dateFrom; setX({ ...x, showId: id || undefined, dogId: s?.dogId ?? x.dogId, date: d && d <= t ? d : e.date }); };
   const types = x.scope === 'show' ? SHOW_EXPENSE_TYPES : EXPENSE_CATEGORIES[x.category] ?? ['Inne'];
   return (
     <Modal title={x.scope === 'show' ? 'Dodaj koszt wystawy' : 'Dodaj wydatek'} onClose={onClose} actions={<><button className="btn secondary" onClick={onClose}>Anuluj</button><button className="btn" disabled={!x.amount || !x.date} onClick={() => onSave(x)}>Dodaj</button></>}>
       <Field label="Rodzaj"><div className="tabs" style={{ margin: 0 }}><button className={x.scope === 'kennel' ? 'active' : ''} onClick={() => setX({ ...x, scope: 'kennel', category: cats[0], type: EXPENSE_CATEGORIES[cats[0]][0], showId: undefined })}>Hodowla</button><button className={x.scope === 'show' ? 'active' : ''} onClick={() => setX({ ...x, scope: 'show', category: 'Opłaty i składki', type: SHOW_EXPENSE_TYPES[0] })}>Wystawa</button></div></Field>
       <div className="form-grid">
         {x.scope === 'kennel' ? <Field label="Kategoria"><select value={x.category} onChange={ev => setX({ ...x, category: ev.target.value, type: EXPENSE_CATEGORIES[ev.target.value][0] })}>{cats.map(c => <option key={c}>{c}</option>)}</select></Field>
-          : <Field label="Wystawa"><select value={x.showId ?? ''} onChange={ev => { const s = state.shows.find(sh => sh.id === ev.target.value); setX({ ...x, showId: s?.id, dogId: s?.dogId ?? x.dogId, date: s?.date ?? x.date }); }}><option value="">— bez przypisania —</option>{state.shows.map(s => <option key={s.id} value={s.id}>{s.country}, {s.city} ({s.date}) – {state.dogs.find(d => d.id === s.dogId)?.name}</option>)}</select></Field>}
+          : <><Field label="Rok wystawy"><select value={showYear} onChange={ev => { setShowYear(ev.target.value); setX({ ...x, showId: undefined }); }}>{showYears.map(y => <option key={y}>{y}</option>)}</select></Field>
+            <Field label="Wystawa"><select value={x.showId ?? ''} onChange={ev => pickShow(ev.target.value)}><option value="">— bez przypisania —</option>
+              {dogShows.length > 0 && <optgroup label="Wystawy moich psów">{dogShows.map(s => <option key={s.id} value={s.id}>{fmtDate(s.date)} – {s.country}, {s.city} – {state.dogs.find(d => d.id === s.dogId)?.name}</option>)}</optgroup>}
+              {calPlanned.length > 0 && <optgroup label="Moje plany">{calPlanned.map(calOption)}</optgroup>}
+              {calMonths.map(g => <optgroup key={g.m} label={`Kalendarz ZKwP – ${g.m} ${showYear}`}>{g.items.map(calOption)}</optgroup>)}
+            </select></Field></>}
         <Field label="Typ wydatku"><select value={x.type ?? ''} onChange={ev => setX({ ...x, type: ev.target.value })}>{types.map(c => <option key={c}>{c}</option>)}</select></Field>
         <Field label="Data wydatku *"><input type="date" value={x.date} onChange={ev => setX({ ...x, date: ev.target.value })} /></Field>
         <Field label="Kwota wydatku (PLN) *"><input type="number" step="0.01" value={x.amount || ''} onChange={ev => setX({ ...x, amount: Number(ev.target.value) })} placeholder="Podaj kwotę" /></Field>

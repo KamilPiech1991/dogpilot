@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Trophy, Star, BellPlus, BellRing, ExternalLink, Search, MapPin, Info, CalendarDays, X } from 'lucide-react';
 import { useStore } from '../app/store';
-import { SHOWS, SHOW_SOURCES, SHOW_YEARS, type ShowEvent, type ShowKind, type ShowYear } from '../app/shows';
+import { SHOWS, SHOW_SOURCES, SHOW_YEARS, defaultShowYear, type ShowEvent, type ShowKind, type ShowYear } from '../app/shows';
 import { ArtHeader, Empty, Tabs } from '../components/ui';
 import { fmtDate, today, uid } from '../app/format';
 
@@ -46,7 +46,7 @@ export default function ShowCalendar() {
   const planned = state.profile.plannedShows ?? [];
   const view = (params.get('view') as View) || 'upcoming';
   // domyślnie pierwszy rok, w którym są jeszcze wystawy przed nami
-  const defaultYear = SHOW_YEARS.find(y => SHOWS.some(s => s.dateFrom.startsWith(String(y)) && s.dateTo >= t)) ?? SHOW_YEARS[SHOW_YEARS.length - 1];
+  const defaultYear = defaultShowYear(t);
   const yParam = Number(params.get('rok')) as ShowYear;
   const year: ShowYear = SHOW_YEARS.includes(yParam) ? yParam : defaultYear;
   const source = SHOW_SOURCES[year];
